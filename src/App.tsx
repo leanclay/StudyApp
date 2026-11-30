@@ -412,8 +412,6 @@ function App() {
             onToggleWeeklyCompletion={toggleWeeklyCompletion}
             weeklyUnlocked={weeklyUnlocked}
             unlocked={unlocked}
-            thoughts={thoughts}
-            onHistory={() => setScreen('history')}
           />}
           {screen === 'journal' && <Journal
             week={week}
@@ -477,12 +475,18 @@ function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; we
 function Home(props: {
   week: ReadingWeek; inviteCode: string | null; onCopyInviteCode: (code: string) => void; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: (period: 'Today' | 'This week') => void;
   tutorialOpen: boolean; onShowTutorial: () => void; onDismissTutorial: () => void;
-  yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onToggleWeeklyCompletion: () => void; weeklyUnlocked: boolean; unlocked: boolean; thoughts: Thought[]; onHistory: () => void
+  yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onToggleWeeklyCompletion: () => void; weeklyUnlocked: boolean; unlocked: boolean
 }) {
-  const { week, inviteCode, onCopyInviteCode, tutorialOpen, onShowTutorial, onDismissTutorial, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked, thoughts, onHistory } = props
+  const { week, inviteCode, onCopyInviteCode, tutorialOpen, onShowTutorial, onDismissTutorial, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked } = props
   const todayLabels = getTodayLabels()
-  const ownReflection = thoughts.find((thought) => thought.author === 'You' && thought.day === 'Today')
   const attestationCount = Number(yourWeekComplete) + Number(partnerWeekComplete)
+  const attestationSummary = weeklyUnlocked
+    ? 'You and your partner completed the reading'
+    : yourWeekComplete
+      ? 'You attested · waiting for your partner'
+      : partnerWeekComplete
+        ? `${partnerName} attested · your response is still needed`
+        : 'Tap to confirm when you finish the reading'
   return <div className="page-content">
     {inviteCode && <section className="partner-invite" aria-labelledby="partner-invite-title">
       <div className="partner-invite-copy">
@@ -496,7 +500,6 @@ function Home(props: {
     {tutorialOpen ? <section className="tutorial-card" aria-labelledby="tutorial-title">
       <div className="tutorial-heading">
         <div><span className="eyebrow">WELCOME TO BOUND</span><h3 id="tutorial-title">A simple way to study together</h3></div>
-        <button type="button" className="tutorial-close" onClick={onDismissTutorial}>Got it</button>
       </div>
       <p className="tutorial-intro">Read the weekly assignment, write what stands out, and share your thoughts. {inviteCode ? 'Your partner can join with the invite code above.' : 'Your partner’s progress and reflections appear here as you study together.'}</p>
       <div className="tutorial-steps">
@@ -504,6 +507,9 @@ function Home(props: {
         <article className="tutorial-step"><span>2</span><div><h4>Write</h4><p>Use Journal to save a thought, question, or scripture reference from your study.</p></div></article>
         <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>Open Shared to read together. Today’s reflections open when both of you have shared.</p></div></article>
         <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>When you finish the weekly reading, confirm it below. Your weekly reflections open after you both attest.</p></div></article>
+      </div>
+      <div className="tutorial-footer">
+        <button type="button" className="button-primary tutorial-dismiss" onClick={onDismissTutorial}>Got it, start studying <span>→</span></button>
       </div>
     </section> : <button type="button" className="tutorial-trigger" onClick={onShowTutorial}>How Bound works <span>→</span></button>}
     <section className="week-hero">
@@ -514,72 +520,68 @@ function Home(props: {
       <WeekSwitcher week={week} weekIndex={weekIndex} onChangeWeek={onChangeWeek} />
     </section>
 
-    <section className={`weekly-attestation panel ${weeklyUnlocked ? 'is-achieved' : ''}`} aria-labelledby="attestation-title">
-      <div className="attestation-heading">
-        <span className="attestation-emblem" aria-hidden="true">{weeklyUnlocked ? '✧' : '✳'}</span>
-        <div className="attestation-copy">
-          <span className="eyebrow">COME, FOLLOW ME · WEEK {week.number}</span>
-          <h3 id="attestation-title">Have you completed this week’s reading?</h3>
-          <p>Attest when you’ve finished the assignment. Your partner can see your progress.</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        className={`attestation-button ${yourWeekComplete ? 'is-attested' : ''}`}
-        onClick={onToggleWeeklyCompletion}
-        aria-pressed={yourWeekComplete}
-      >
-        <span aria-hidden="true">{yourWeekComplete ? '✓' : '○'}</span>
-        {yourWeekComplete ? 'Reading complete — undo my attestation' : 'Yes, I completed this week’s reading'}
-      </button>
-      <div className="attestation-members" role="group" aria-label="Weekly reading attestations">
-        <AttestationStatus name="You" complete={yourWeekComplete} own />
-        <AttestationStatus name={partnerName} complete={partnerWeekComplete} />
-      </div>
-      <div className="attestation-progress">
-        <div
-          className="attestation-progress-track"
-          role="progressbar"
-          aria-label="Reading attestations"
-          aria-valuenow={attestationCount}
-          aria-valuemin={0}
-          aria-valuemax={2}
-        ><span style={{ width: `${attestationCount * 50}%` }} /></div>
-        <span>{attestationCount} of 2 complete</span>
-      </div>
-      {weeklyUnlocked ? <div className="attestation-achievement" role="status">
-        <span className="achievement-star" aria-hidden="true">✧</span>
-        <div><strong>Shared reading milestone reached!</strong><p>You both completed this week’s reading. Your weekly reflections are unlocked.</p></div>
-        <button type="button" className="button-outline" onClick={() => onShared('This week')}>Read weekly reflections <span>→</span></button>
-      </div> : <p className="attestation-hint">Weekly reflections unlock when you both attest.</p>}
-    </section>
-
     <div className="home-grid">
       <section className="panel today-panel">
-        <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s reflection</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
+        <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s journal</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
         <div className="daily-status">
-          <PersonStatus name="You" subtitle={yourDone ? 'Reflection saved today' : 'Your reflection is waiting'} done={yourDone} />
+          <PersonStatus name="You" subtitle={yourDone ? 'Reflection saved' : 'Not yet written'} done={yourDone} />
           <div className="status-divider"><span>+</span></div>
-          <PersonStatus name={partnerName} subtitle={partnerDone ? 'Reflection saved today' : 'Reflection not shared'} done={partnerDone} partner />
+          <PersonStatus name={partnerName} subtitle={partnerDone ? 'Reflection shared' : 'Not yet shared'} done={partnerDone} partner />
         </div>
-        <div className={`unlock-banner ${unlocked ? 'is-unlocked' : ''}`}>
-          <span className="unlock-icon">{unlocked ? '✧' : '⌑'}</span>
-          <div><strong>{unlocked ? 'Today’s thoughts are available' : 'Shared when both reflections are saved'}</strong><span>{unlocked ? 'You can now view today’s reflections.' : 'Add your reflection to unlock this section.'}</span></div>
-          <span className="lock-status">{unlocked ? 'OPEN' : 'LOCKED'}</span>
-        </div>
-        {ownReflection && <div className="saved-snippet"><span className="saved-label">YOUR REFLECTION</span><p>“{ownReflection.text}”</p></div>}
+        <p className={`daily-share-note ${unlocked ? 'is-open' : ''}`}>
+          {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Today’s shared reflections open after you both share.'}
+        </p>
         <div className="today-actions">
-          <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Add another thought' : 'Add your thought'}</button>
-          <button className="text-button" onClick={() => onShared('Today')}>View shared thoughts <span>→</span></button>
+          <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Add another thought' : 'Write a reflection'}</button>
+          {unlocked && <button className="button-outline" onClick={() => onShared('Today')}>Read today’s reflections <span>→</span></button>}
         </div>
-        <button className="text-button history-link" onClick={onHistory}>View study history <span>→</span></button>
       </section>
     </div>
-    <section className="invitation-strip">
-      <div className="invitation-art"><span>✳</span><i>♡</i></div>
-      <div className="invitation-copy"><span className="eyebrow">DAILY JOURNAL</span><h3>Write a reflection</h3><p>Add a scripture, question, or insight from today’s study.</p></div>
-      <button className="button-outline" onClick={onJournal}>Write reflection <span>→</span></button>
-    </section>
+
+    <details className={`weekly-attestation panel ${weeklyUnlocked ? 'is-achieved' : ''}`}>
+      <summary className="attestation-summary">
+        <span className="attestation-summary-emblem" aria-hidden="true">{weeklyUnlocked ? '✧' : '✳'}</span>
+        <span className="attestation-summary-copy">
+          <span className="eyebrow">COME, FOLLOW ME · WEEK {week.number}</span>
+          <span className="attestation-summary-title">Have you completed this week’s reading?</span>
+          <span className="attestation-summary-status">{attestationSummary}</span>
+        </span>
+        <span className="attestation-summary-count" aria-label={`${attestationCount} of 2 complete`}>{attestationCount}/2</span>
+        <span className="attestation-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="attestation-content">
+        <p className="attestation-explanation">When you finish this week’s Come, Follow Me assignment, confirm your reading below.</p>
+        <button
+          type="button"
+          className={`attestation-button ${yourWeekComplete ? 'is-attested' : ''}`}
+          onClick={onToggleWeeklyCompletion}
+          aria-pressed={yourWeekComplete}
+        >
+          <span aria-hidden="true">{yourWeekComplete ? '✓' : '○'}</span>
+          {yourWeekComplete ? 'Reading complete — undo my attestation' : 'Yes, I completed this week’s reading'}
+        </button>
+        <div className="attestation-members" role="group" aria-label="Weekly reading attestations">
+          <AttestationStatus name="You" complete={yourWeekComplete} own />
+          <AttestationStatus name={partnerName} complete={partnerWeekComplete} />
+        </div>
+        <div className="attestation-progress">
+          <div
+            className="attestation-progress-track"
+            role="progressbar"
+            aria-label="Reading attestations"
+            aria-valuenow={attestationCount}
+            aria-valuemin={0}
+            aria-valuemax={2}
+          ><span style={{ width: `${attestationCount * 50}%` }} /></div>
+          <span>{attestationCount} of 2 complete</span>
+        </div>
+        {weeklyUnlocked ? <div className="attestation-achievement" role="status">
+          <span className="achievement-star" aria-hidden="true">✧</span>
+          <div><strong>Shared reading milestone reached!</strong><p>You both completed this week’s reading. Your weekly reflections are unlocked.</p></div>
+          <button type="button" className="button-outline" onClick={() => onShared('This week')}>Read weekly reflections <span>→</span></button>
+        </div> : <p className="attestation-hint">Weekly reflections unlock when you both attest.</p>}
+      </div>
+    </details>
   </div>
 }
 
@@ -592,7 +594,7 @@ function AttestationStatus({ name, complete, own = false }: { name: string; comp
 }
 
 function PersonStatus({ name, subtitle, done, partner = false }: { name: string; subtitle: string; done: boolean; partner?: boolean }) {
-  return <div className="person-status"><span className={`avatar ${partner ? 'jordan-avatar' : 'you-avatar'}`}>{partner ? 'J' : 'Y'}</span><div className="person-copy"><strong>{name}</strong><span>{subtitle}</span></div><span className={`status-check ${done ? 'done' : ''}`}>{done ? '✓' : '·'}</span></div>
+  return <div className="person-status"><span className={`avatar ${partner ? 'jordan-avatar' : 'you-avatar'}`}>{partner ? name.charAt(0).toUpperCase() : 'Y'}</span><div className="person-copy"><strong>{name}</strong><span>{subtitle}</span></div><span className={`status-check ${done ? 'done' : ''}`}>{done ? '✓' : '·'}</span></div>
 }
 
 function Journal(props: {
