@@ -162,6 +162,26 @@ export async function saveReflection(
   return data
 }
 
+export async function updateReflection(
+  coupleId: string,
+  userId: string,
+  reflectionId: string,
+  text: string,
+  refs: string[],
+) {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { data, error } = await supabase
+    .from('reflections')
+    .update({ body: text, scripture_references: refs })
+    .eq('id', reflectionId)
+    .eq('couple_id', coupleId)
+    .eq('user_id', userId)
+    .select('id, user_id, body, scripture_references, week_id, shared_day, created_at')
+    .single()
+  if (error) throw error
+  return data
+}
+
 export async function saveWeeklyCompletion(coupleId: string, userId: string, weekId: string, completed: boolean) {
   if (!supabase) throw new Error('Supabase is not configured')
   const { error } = await supabase

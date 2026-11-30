@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AccountAccess } from './components/AccountAccess'
 import { AccountSettings } from './components/AccountSettings'
-import { getCoupleInfo, loadCoupleData, saveReflection, saveWeeklyCompletion, type CoupleInfo, type Reflection } from './lib/coupleSync'
+import { getCoupleInfo, loadCoupleData, saveReflection, saveWeeklyCompletion, updateReflection, type CoupleInfo, type Reflection } from './lib/coupleSync'
 import { supabase, supabaseConfigIncomplete } from './lib/supabase'
 import { curriculumWeeks, getCurrentWeekIndex, getTodayLabels, getWeekReferenceSuggestions, type ReadingWeek } from './data/curriculum'
 
@@ -59,7 +59,7 @@ const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'journal', label: 'Journal', icon: '✎' },
   { id: 'shared', label: 'Shared', icon: '♡' },
-  { id: 'history', label: 'History', icon: '◷' },
+  { id: 'history', label: 'Library', icon: '◷' },
   { id: 'account', label: 'Account', icon: '◎' },
 ]
 
@@ -74,12 +74,13 @@ function App() {
   const [coupleLoading, setCoupleLoading] = useState(Boolean(supabase))
   const [coupleRefresh, setCoupleRefresh] = useState(0)
   const [syncLoading, setSyncLoading] = useState(Boolean(supabase))
-  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'error'>(supabase ? 'syncing' : 'local')
+  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>(supabase ? 'syncing' : 'local')
   const [partnerName, setPartnerName] = useState('Jordan')
   const [persistedState] = useState(() => loadPersistedState(currentWeekIndex))
   const [weekIndex, setWeekIndex] = useState(currentWeekIndex)
   const [thoughts, setThoughts] = useState(persistedState.thoughts)
   const [entryText, setEntryText] = useState('')
+  const [editingThoughtId, setEditingThoughtId] = useState<string | null>(null)
   const [referenceInput, setReferenceInput] = useState('')
   const [references, setReferences] = useState<string[]>([])
   const [notice, setNotice] = useState('')
@@ -135,7 +136,7 @@ function App() {
     }).catch((error: unknown) => {
       if (active) {
         setNotice(error instanceof Error ? error.message : 'Unable to load your shared space.')
-        setSyncStatus('error')
+        setSyncStatus('syncing')
       }
     }).finally(() => {
       if (active) setCoupleLoading(false)
@@ -167,10 +168,9 @@ function App() {
         setThoughts(data.reflections)
         setWeeklyCompletions(data.completions)
         setWeeklyUnlocks(data.unlocks)
-        setSyncStatus('synced')
       } catch (error) {
         if (!active) return
-        setSyncStatus('error')
+        setSyncStatus('syncing')
         setNotice(error instanceof Error ? error.message : 'Unable to sync shared study data.')
       } finally {
         if (active) setSyncLoading(false)
@@ -193,10 +193,7 @@ function App() {
       .subscribe((status) => {
         if (!active) return
         if (status === 'SUBSCRIBED') setSyncStatus('synced')
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setSyncStatus('error')
-          setNotice('Live sync is unavailable. Check your connection and Supabase Realtime settings.')
-        }
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setSyncStatus('syncing')
       })
     return () => {
       active = false
@@ -224,12 +221,17 @@ function App() {
   const sharedThoughts = selectedDay === 'This week'
     ? supabase ? thoughts.filter((thought) => thought.weekId === week.id) : thoughts
     : thoughts.filter((thought) => thought.day === selectedDay)
+  const ownJournalEntries = thoughts.filter((thought) => (
+    (supabase ? thought.userId === user?.id : thought.author === 'You')
+    && thought.weekId === week.id
+    && thought.day === 'Today'
+  ))
 
   const pageTitle = useMemo(() => ({
     home: 'Study together',
     journal: 'Your journal',
     shared: 'Shared reflections',
-    history: 'Your journal history',
+    history: 'Your library',
     account: 'Account and partner',
   }[screen]), [screen])
   const todayLabels = getTodayLabels()
@@ -275,7 +277,29 @@ function App() {
       return
     }
     const text = entryText.trim()
-    if (supabase) {
+    if (editingThoughtId) {
+      if (supabase) {
+        if (!user || !couple) {
+          setNotice('Sign in and connect to a shared space before editing reflections.')
+          return
+        }
+        try {
+          const updated = await updateReflection(couple.id, user.id, editingThoughtId, text, references)
+          setThoughts((current) => current.map((thought) => thought.id === updated.id ? {
+            ...thought,
+            text: updated.body,
+            refs: updated.scripture_references,
+          } : thought))
+        } catch (error) {
+          setNotice(error instanceof Error ? error.message : 'Unable to update your reflection.')
+          return
+        }
+      } else {
+        setThoughts((current) => current.map((thought) => thought.id === editingThoughtId
+          ? { ...thought, text, refs: references }
+          : thought))
+      }
+    } else if (supabase) {
       if (!user || !couple) {
         setNotice('Sign in and connect to a shared space before saving reflections.')
         return
@@ -306,7 +330,8 @@ function App() {
     setEntryText('')
     setReferences([])
     setReferenceInput('')
-    setNotice('Your reflection is saved.')
+    setEditingThoughtId(null)
+    setNotice(editingThoughtId ? 'Your reflection was updated.' : 'Your reflection is saved.')
     setScreen('home')
   }
 
@@ -328,7 +353,28 @@ function App() {
 
   function openJournal() {
     setNotice('')
+    setEditingThoughtId(null)
+    setEntryText('')
+    setReferences([])
+    setReferenceInput('')
     setScreen('journal')
+  }
+
+  function editThought(thought: Thought) {
+    setNotice('')
+    setEditingThoughtId(thought.id)
+    setEntryText(thought.text)
+    setReferences(thought.refs)
+    setReferenceInput('')
+    setScreen('journal')
+  }
+
+  function cancelJournal() {
+    setEditingThoughtId(null)
+    setEntryText('')
+    setReferences([])
+    setReferenceInput('')
+    setScreen('home')
   }
 
   function handleAccountDeleted() {
@@ -370,10 +416,9 @@ function App() {
           <span className="brand-name">Bound</span>
         </button>
         <div className="topbar-tagline">Study the scriptures together.</div>
-        <div className="profile-button" aria-label={`You and ${partnerName}`}><span className="avatar you-avatar">Y</span><span className="profile-label">You &amp; {partnerName}</span></div>
-        {supabase && <span className={`sync-indicator ${syncStatus}`} role="status">{syncStatus === 'synced' ? 'Synced' : syncStatus === 'syncing' ? 'Syncing' : 'Sync issue'}</span>}
+        <div className="profile-button" aria-label={`You and ${partnerName}`}><span className="profile-label">You &amp; {partnerName}</span></div>
+        {supabase && <span className={`sync-indicator ${syncStatus === 'synced' ? 'synced' : 'syncing'}`} role="status">{syncStatus === 'synced' ? 'Synced' : 'Syncing'}</span>}
         {!supabase && <span className="sync-indicator local" role="status">Local only</span>}
-        {supabase && <button className="sign-out-button" onClick={signOut}>Sign out</button>}
       </header>
 
       <div className="layout">
@@ -415,6 +460,8 @@ function App() {
           />}
           {screen === 'journal' && <Journal
             week={week}
+            entries={ownJournalEntries}
+            editingThoughtId={editingThoughtId}
             entryText={entryText}
             setEntryText={setEntryText}
             referenceInput={referenceInput}
@@ -423,7 +470,8 @@ function App() {
             setReferences={setReferences}
             onAddReference={addReference}
             onSave={saveEntry}
-            onCancel={() => setScreen('home')}
+            onEdit={editThought}
+            onCancel={cancelJournal}
           />}
           {screen === 'shared' && <Shared
             thoughts={sharedThoughts}
@@ -442,6 +490,7 @@ function App() {
           {screen === 'account' && supabase && user && couple && <AccountSettings
             user={user}
             couple={couple}
+            onSignOut={signOut}
             onSpaceChanged={handleSpaceChanged}
             onAccountDeleted={handleAccountDeleted}
           />}
@@ -467,7 +516,7 @@ function Navigation({ screen, setScreen }: { screen: Screen; setScreen: (screen:
 function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; weekIndex: number; onChangeWeek: (direction: number) => void }) {
   return <div className="week-switcher">
     <button className="round-control" onClick={() => onChangeWeek(-1)} disabled={weekIndex === 0} aria-label="Previous week">←</button>
-    <div className="week-switcher-copy"><span>COME TOGETHER {week.year} <i>·</i> WEEK {week.number}</span><strong>{week.dates}</strong></div>
+    <div className="week-switcher-copy"><span>COME, FOLLOW ME {week.year} <i>·</i> WEEK {week.number}</span><strong>{week.dates}</strong></div>
     <button className="round-control" onClick={() => onChangeWeek(1)} disabled={weekIndex === weeks.length - 1} aria-label="Next week">→</button>
   </div>
 }
@@ -511,7 +560,7 @@ function Home(props: {
       <div className="tutorial-footer">
         <button type="button" className="button-primary tutorial-dismiss" onClick={onDismissTutorial}>Got it, start studying <span>→</span></button>
       </div>
-    </section> : <button type="button" className="tutorial-trigger" onClick={onShowTutorial}>How Bound works <span>→</span></button>}
+    </section> : null}
     <section className="week-hero">
       <div className="hero-texture" />
       <div className="hero-top"><span className="hero-kicker">YOUR WEEKLY READING</span><span className="hero-flower">✳</span></div>
@@ -532,7 +581,7 @@ function Home(props: {
           {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Today’s shared reflections open after you both share.'}
         </p>
         <div className="today-actions">
-          <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Add another thought' : 'Write a reflection'}</button>
+          <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Review or add a reflection' : 'Write a reflection'}</button>
           {unlocked && <button className="button-outline" onClick={() => onShared('Today')}>Read today’s reflections <span>→</span></button>}
         </div>
       </section>
@@ -582,6 +631,7 @@ function Home(props: {
         </div> : <p className="attestation-hint">Weekly reflections unlock when you both attest.</p>}
       </div>
     </details>
+    {!tutorialOpen && <button type="button" className="tutorial-trigger" onClick={onShowTutorial}>How Bound works <span>→</span></button>}
   </div>
 }
 
@@ -598,13 +648,24 @@ function PersonStatus({ name, subtitle, done, partner = false }: { name: string;
 }
 
 function Journal(props: {
-  week: ReadingWeek; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
-  references: string[]; setReferences: (values: string[]) => void;   onAddReference: () => void; onSave: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void
+  week: ReadingWeek; entries: Thought[]; editingThoughtId: string | null; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
+  references: string[]; setReferences: (values: string[]) => void; onAddReference: () => void; onSave: (event: FormEvent<HTMLFormElement>) => void; onEdit: (thought: Thought) => void; onCancel: () => void
 }) {
-  const { week, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onCancel } = props
+  const { week, entries, editingThoughtId, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onEdit, onCancel } = props
   const referenceSuggestions = getWeekReferenceSuggestions(week)
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>Add a reflection</h2><p>Write what you learned, a question, or a scripture reference.</p></div>
+    <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>{editingThoughtId ? 'Edit a reflection' : 'Add a reflection'}</h2><p>{editingThoughtId ? 'Update this entry; your other reflections will stay separate.' : 'Write what you learned, a question, or a scripture reference.'}</p></div>
+    <section className="journal-existing panel" aria-labelledby="journal-existing-title">
+      <div className="journal-existing-heading">
+        <div><span className="eyebrow">TODAY</span><h3 id="journal-existing-title">Your entries today</h3></div>
+        <span className="journal-entry-count">{entries.length}</span>
+      </div>
+      {entries.length > 0 ? <div className="journal-existing-list">{entries.map((thought, index) => <article className="journal-existing-entry" key={thought.id}>
+        <div className="journal-existing-entry-heading"><strong>Entry {index + 1}</strong><button type="button" className="text-button" onClick={() => onEdit(thought)} aria-pressed={editingThoughtId === thought.id}>{editingThoughtId === thought.id ? 'Editing' : 'Edit'}</button></div>
+        <p>{thought.text}</p>
+        {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>{ref}</span>)}</div>}
+      </article>)}</div> : <p className="journal-empty">No entries saved today yet.</p>}
+    </section>
     <form className="journal-form panel" onSubmit={onSave}>
       <label className="field-label" htmlFor="reflection">Reflection</label>
       <textarea id="reflection" value={entryText} onChange={(event) => setEntryText(event.target.value)} placeholder="What did you learn or notice?" rows={6} maxLength={1000} autoFocus />
@@ -615,7 +676,7 @@ function Journal(props: {
         {referenceSuggestions.length > 0 && <div className="reference-suggestions">{referenceSuggestions.filter((ref) => !references.includes(ref)).map((ref) => <button type="button" key={ref} onClick={() => setReferences([...references, ref])}>+ {ref}</button>)}</div>}
         {references.length > 0 && <div className="reference-chips">{references.map((ref) => <span className="reference-chip" key={ref}>{ref}<button type="button" onClick={() => setReferences(references.filter((item) => item !== ref))} aria-label={`Remove ${ref}`}>×</button></span>)}</div>}
       </div>
-      <div className="journal-footer"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="button-primary" disabled={entryText.length > 1000}>Save reflection <span>→</span></button></div>
+      <div className="journal-footer"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="button-primary" disabled={entryText.length > 1000}>{editingThoughtId ? 'Save changes' : 'Save reflection'} <span>→</span></button></div>
     </form>
     <div className="privacy-note"><span>⌑</span><p>Daily reflections open when both partners have shared. Weekly reflections open after both readings are marked complete.</p></div>
   </div>
@@ -640,7 +701,7 @@ function Shared(props: {
         <p className="thought-text">{thought.text}</p>
         {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
       </article>) : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>Add a reflection to begin this entry.</p></div>}
-      <div className="shared-footer"><span>Shared by you and {partnerName} <b>♡</b></span><button className="text-button" onClick={onHistory}>View history <span>→</span></button></div>
+      <div className="shared-footer"><span>Shared by you and {partnerName} <b>♡</b></span><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
     </div> : <div className="locked-card panel">
       <div className="lock-illustration"><span className="lock-orbit orbit-one" /><span className="lock-orbit orbit-two" /><span className="lock-symbol">⌑</span><span className="lock-flower">✳</span></div>
       <span className="eyebrow">SHARING STATUS</span><h3>One step remaining</h3><p>This section opens after both partners complete {gateName}.</p>
@@ -654,9 +715,9 @@ function Shared(props: {
 function History({ thoughts, weeks: historyWeeks, currentWeekIndex, weeklyCompletions, partnerName, onOpenWeek }: { thoughts: Thought[]; weeks: ReadingWeek[]; currentWeekIndex: number; weeklyCompletions: Record<string, { you: boolean; partner: boolean }>; partnerName: string; onOpenWeek: (index: number) => void }) {
   const entries = thoughts.length
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">JOURNAL HISTORY</span><h2>Your study history</h2><p>Review past reflections and scripture study.</p></div>
+    <div className="subpage-intro"><span className="eyebrow">LIBRARY</span><h2>Your study library</h2><p>Review past reflections and scripture study.</p></div>
     <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">STUDY RECORD</span><h3>Study activity</h3><p>{entries} reflections saved.</p></div><div className="history-total"><strong>{entries}</strong><span>reflections</span></div></section>
-    <div className="history-section-heading"><div><span className="eyebrow">COME TOGETHER</span><h3>Weekly study</h3></div><span className="history-years">2025–2027</span></div>
+    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Weekly study</h3></div><span className="history-years">2025–2027</span></div>
     <div className="history-list">{historyWeeks.slice().reverse().map((week) => {
       const index = historyWeeks.findIndex((item) => item.id === week.id)
       const completion = weeklyCompletions[week.id] ?? { you: false, partner: false }
@@ -667,7 +728,7 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, weeklyComple
         <span className="history-arrow">→</span>
       </button>
     })}</div>
-    <div className="history-footer">End of journal history <span>♡</span></div>
+    <div className="history-footer">End of library <span>♡</span></div>
   </div>
 }
 

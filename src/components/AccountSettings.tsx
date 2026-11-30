@@ -5,13 +5,14 @@ import { deleteMyAccount, leaveCouple, removePartner, type CoupleInfo } from '..
 type Props = {
   user: User
   couple: CoupleInfo
+  onSignOut: () => Promise<void>
   onSpaceChanged: (message: string) => void
   onAccountDeleted: () => void
 }
 
 type Action = 'remove-partner' | 'leave-space' | 'delete-account'
 
-export function AccountSettings({ user, couple, onSpaceChanged, onAccountDeleted }: Props) {
+export function AccountSettings({ user, couple, onSignOut, onSpaceChanged, onAccountDeleted }: Props) {
   const [busyAction, setBusyAction] = useState<Action | null>(null)
   const [message, setMessage] = useState('')
 
@@ -67,6 +68,12 @@ export function AccountSettings({ user, couple, onSpaceChanged, onAccountDeleted
           {busyAction === 'leave-space' ? 'Leaving…' : 'Leave shared space'}
         </button>
       </div>
+    </section>
+    <section className="panel account-settings-panel">
+      <span className="eyebrow">ACCOUNT</span>
+      <h3>Sign out</h3>
+      <p>{user.email}. Sign out of your Bound account on this device.</p>
+      <button className="button-outline" onClick={() => void onSignOut()}>Sign out</button>
     </section>
     <section className="panel account-settings-panel">
       <span className="eyebrow">ACCOUNT</span>
