@@ -1,6 +1,6 @@
-# Bound Together
+# Bound
 
-Bound Together is a mobile-first scripture journaling app for couples. It includes mock journal and sharing data, structured scripture metadata, and Come Together schedules for 2025, 2026, and 2027.
+Bound is a mobile-first scripture journaling app for couples. It supports a local demo or automatic sync through a Supabase Free project, alongside Come Together schedules for 2025, 2026, and 2027.
 
 ## Run locally
 
@@ -8,6 +8,18 @@ Bound Together is a mobile-first scripture journaling app for couples. It includ
 npm install
 npm run dev
 ```
+
+## Free automatic sync setup
+
+Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase's Free plan. No paid add-ons or billing are required for this setup. Free projects may pause after a period of inactivity.
+
+1. Create a Supabase project on the Free plan.
+2. In the Supabase SQL Editor, run [`supabase/migrations/20261129000100_create_couple_sync.sql`](./supabase/migrations/20261129000100_create_couple_sync.sql).
+3. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
+4. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
+5. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
+
+Only the Supabase publishable key belongs in the browser app. Never use a `service_role` key here. Existing local demo data stays in that browser and is not uploaded to the shared account.
 
 Before deploying, validate the local datasets and build:
 

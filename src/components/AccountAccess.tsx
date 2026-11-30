@@ -1,0 +1,123 @@
+import { useState, type FormEvent } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+
+type Props = {
+  user?: User
+  onComplete: (inviteCode?: string) => void
+  externalMessage?: string
+}
+
+export function AccountAccess({ user, onComplete, externalMessage }: Props) {
+  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+  const [displayName, setDisplayName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [inviteCode, setInviteCode] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = mode === 'sign-up'
+        ? await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: displayName.trim() } },
+        })
+        : await supabase.auth.signInWithPassword({ email, password })
+      if (result.error) {
+        setMessage(result.error.message)
+        return
+      }
+      if (mode === 'sign-up' && !result.data.session) {
+        setMessage('Check your email to confirm your account, then sign in.')
+        return
+      }
+      onComplete()
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to reach Supabase.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function pair(event: FormEvent<HTMLFormElement>, action: 'create_couple' | 'join_couple') {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const { data, error } = action === 'create_couple'
+        ? await supabase.rpc('create_couple')
+        : await supabase.rpc('join_couple', { invite_code_input: inviteCode.trim().toUpperCase() })
+      if (error) {
+        setMessage(error.message)
+        return
+      }
+      if (action === 'create_couple') {
+        const { data: couple, error: coupleError } = await supabase
+          .from('couples')
+          .select('invite_code')
+          .eq('id', data)
+          .single()
+        if (coupleError) {
+          setMessage(coupleError.message)
+          return
+        }
+        onComplete(couple.invite_code)
+      } else {
+        onComplete()
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to connect to the shared space.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) setMessage(error.message)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to sign out.')
+    }
+  }
+
+  return <main className="account-page">
+    <section className="account-card">
+      <div className="account-brand"><span className="brand-mark">B</span><strong>Bound</strong></div>
+      {!user ? <>
+        <h1>{mode === 'sign-in' ? 'Sign in' : 'Create your account'}</h1>
+        <p>Sign in on both devices to sync your shared study.</p>
+        <form onSubmit={submitAuth} className="account-form">
+          {mode === 'sign-up' && <label>Your name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" required maxLength={60} /></label>}
+          <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></label>
+          <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={8} required /></label>
+          <button className="button-primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}</button>
+        </form>
+        <button className="account-link" onClick={() => { setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in'); setMessage('') }}>
+          {mode === 'sign-in' ? 'New here? Create an account' : 'Already registered? Sign in'}
+        </button>
+      </> : <>
+        <h1>Connect with your partner</h1>
+        <p>Create a shared space, or enter the invite code your partner gave you.</p>
+        <form onSubmit={(event) => pair(event, 'create_couple')} className="account-form">
+          <button className="button-primary" disabled={busy}>Create shared space</button>
+        </form>
+        <form onSubmit={(event) => pair(event, 'join_couple')} className="account-form">
+          <label>Partner invite code<input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} autoComplete="off" required maxLength={16} /></label>
+          <button className="button-outline" disabled={busy}>Join shared space</button>
+        </form>
+        <button className="account-link" onClick={signOut}>Sign out</button>
+      </>}
+      {(message || externalMessage) && <p className="account-message" role="status">{message || externalMessage}</p>}
+    </section>
+  </main>
+}
