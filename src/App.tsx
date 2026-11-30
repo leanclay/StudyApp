@@ -301,6 +301,16 @@ function App() {
     if (error) setNotice(error.message)
   }
 
+  async function copyInviteCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code)
+      setNotice('Invite code copied. Send it to your partner.')
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Clipboard access was denied.'
+      setNotice(`Could not copy the invite code: ${detail} Select and copy the code manually.`)
+    }
+  }
+
   function openJournal() {
     setNotice('')
     setScreen('journal')
@@ -311,7 +321,7 @@ function App() {
   if (supabase && !user) return <AccountAccess onComplete={() => setNotice('Signed in.')} externalMessage={notice} />
   if (supabase && user && (coupleLoading || (couple && syncLoading))) return <main className="account-page"><p role="status">Loading your shared study…</p></main>
   if (supabase && user && !couple) return <AccountAccess user={user} externalMessage={notice} onComplete={(inviteCode) => {
-    if (inviteCode) setNotice(`Share invite code ${inviteCode} with your partner.`)
+    if (inviteCode) setNotice('Your shared space is ready. The invite code is on your home screen.')
     setCoupleRefresh((value) => value + 1)
   }} />
 
@@ -348,6 +358,8 @@ function App() {
           {notice && <div className="notice" role="status"><span>✳</span>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
           {screen === 'home' && <Home
             week={week}
+            inviteCode={couple?.inviteCode ?? null}
+            onCopyInviteCode={copyInviteCode}
             partnerName={partnerName}
             weekIndex={weekIndex}
             onChangeWeek={changeWeek}
@@ -416,13 +428,22 @@ function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; we
 }
 
 function Home(props: {
-  week: ReadingWeek; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: (period: 'Today' | 'This week') => void;
+  week: ReadingWeek; inviteCode: string | null; onCopyInviteCode: (code: string) => void; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: (period: 'Today' | 'This week') => void;
   yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onToggleWeeklyCompletion: () => void; weeklyUnlocked: boolean; unlocked: boolean; thoughts: Thought[]; onHistory: () => void
 }) {
-  const { week, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked, thoughts, onHistory } = props
+  const { week, inviteCode, onCopyInviteCode, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked, thoughts, onHistory } = props
   const todayLabels = getTodayLabels()
   const ownReflection = thoughts.find((thought) => thought.author === 'You' && thought.day === 'Today')
   return <div className="page-content">
+    {inviteCode && <section className="partner-invite" aria-labelledby="partner-invite-title">
+      <div className="partner-invite-copy">
+        <span className="eyebrow">SHARE WITH YOUR PARTNER</span>
+        <h3 id="partner-invite-title">Invite your partner</h3>
+        <p>They can join your shared space using this code.</p>
+      </div>
+      <code className="partner-invite-code" aria-label="Partner invite code">{inviteCode}</code>
+      <button type="button" className="button-outline" onClick={() => onCopyInviteCode(inviteCode)}>Copy invite code</button>
+    </section>}
     <section className="week-hero">
       <div className="hero-texture" />
       <div className="hero-top"><span className="hero-kicker">YOUR WEEKLY READING</span><span className="hero-flower">✳</span></div>
