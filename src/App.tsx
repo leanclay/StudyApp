@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { curriculumWeeks, getCurrentWeekIndex, getTodayLabels, getWeekReferenceSuggestions, type ReadingWeek } from './data/curriculum'
 
 type Screen = 'home' | 'journal' | 'shared' | 'history'
@@ -17,6 +17,45 @@ const initialThoughts: Thought[] = [
   { id: 2, author: 'You', text: 'I noticed how God gives Daniel knowledge through prayer. I should make more room for prayer when decisions feel difficult.', refs: ['Daniel 2:20–21'], day: 'Yesterday' },
   { id: 3, author: 'Jordan', text: 'This week I was reminded that faith does not remove hard choices. It gives us courage to act on what we know is right.', refs: ['Daniel 3:17–18'], day: 'November 12' },
 ]
+const STORAGE_KEY = 'bound-together-state-v1'
+
+type PersistedState = {
+  thoughts: Thought[]
+  weeklyCompletions: Record<string, { you: boolean; partner: boolean }>
+  weeklyUnlocks: Record<string, boolean>
+}
+
+function loadPersistedState(currentIndex: number): PersistedState {
+  const completions: Record<string, { you: boolean; partner: boolean }> = {}
+  for (const week of weeks.slice(Math.max(0, currentIndex - 3), currentIndex)) {
+    completions[week.id] = { you: true, partner: true }
+  }
+  completions[weeks[currentIndex].id] = { you: false, partner: true }
+
+  const unlocks: Record<string, boolean> = {}
+  for (const week of weeks.slice(Math.max(0, currentIndex - 3), currentIndex)) {
+    unlocks[week.id] = true
+  }
+
+  const fallback: PersistedState = {
+    thoughts: initialThoughts,
+    weeklyCompletions: completions,
+    weeklyUnlocks: unlocks,
+  }
+
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY)
+    if (!saved) return fallback
+    const parsed = JSON.parse(saved) as Partial<PersistedState>
+    return {
+      thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : fallback.thoughts,
+      weeklyCompletions: parsed.weeklyCompletions ?? fallback.weeklyCompletions,
+      weeklyUnlocks: parsed.weeklyUnlocks ?? fallback.weeklyUnlocks,
+    }
+  } catch {
+    return fallback
+  }
+}
 const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'journal', label: 'Journal', icon: '✎' },
@@ -24,34 +63,25 @@ const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'history', label: 'History', icon: '◷' },
 ]
 
-function getInitialWeeklyCompletions(currentIndex: number) {
-  const completions: Record<string, { you: boolean; partner: boolean }> = {}
-  for (const week of weeks.slice(Math.max(0, currentIndex - 3), currentIndex)) {
-    completions[week.id] = { you: true, partner: true }
-  }
-  completions[weeks[currentIndex].id] = { you: false, partner: true }
-  return completions
-}
-
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const currentWeekIndex = getCurrentWeekIndex()
   const currentWeekId = weeks[currentWeekIndex].id
+  const [persistedState] = useState(() => loadPersistedState(currentWeekIndex))
   const [weekIndex, setWeekIndex] = useState(currentWeekIndex)
-  const [thoughts, setThoughts] = useState(initialThoughts)
+  const [thoughts, setThoughts] = useState(persistedState.thoughts)
   const [entryText, setEntryText] = useState('')
   const [referenceInput, setReferenceInput] = useState('')
   const [references, setReferences] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const [selectedDay, setSelectedDay] = useState<'Today' | 'Yesterday' | 'This week'>('Today')
-  const [weeklyCompletions, setWeeklyCompletions] = useState(getInitialWeeklyCompletions(currentWeekIndex))
-  const [weeklyUnlocks, setWeeklyUnlocks] = useState<Record<string, boolean>>(() => {
-    const unlocks: Record<string, boolean> = {}
-    for (const week of weeks.slice(Math.max(0, currentWeekIndex - 3), currentWeekIndex)) {
-      unlocks[week.id] = true
-    }
-    return unlocks
-  })
+  const [weeklyCompletions, setWeeklyCompletions] = useState(persistedState.weeklyCompletions)
+  const [weeklyUnlocks, setWeeklyUnlocks] = useState(persistedState.weeklyUnlocks)
+
+  useEffect(() => {
+    const state: PersistedState = { thoughts, weeklyCompletions, weeklyUnlocks }
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  }, [thoughts, weeklyCompletions, weeklyUnlocks])
 
   const week = weeks[weekIndex]
   const isCurrentWeek = week.id === currentWeekId
@@ -60,7 +90,7 @@ function App() {
   const partnerWeekComplete = weekCompletion.partner
   const weeklyUnlocked = Boolean(weeklyUnlocks[week.id])
   const hasTodayEntry = isCurrentWeek && thoughts.some((thought) => thought.author === 'You' && thought.day === 'Today')
-  const partnerTodayDone = isCurrentWeek
+  const partnerTodayDone = isCurrentWeek && thoughts.some((thought) => thought.author === 'Jordan' && thought.day === 'Today')
   const unlocked = hasTodayEntry && partnerTodayDone
   const sharedThoughts = selectedDay === 'This week'
     ? thoughts
@@ -85,7 +115,7 @@ function App() {
       ...current,
       [week.id]: { ...(current[week.id] ?? { you: false, partner: false }), you: next },
     }))
-    if (next && partnerWeekComplete) setWeeklyUnlocks((current) => ({ ...current, [week.id]: true }))
+    setWeeklyUnlocks((current) => ({ ...current, [week.id]: next && partnerWeekComplete }))
   }
 
   function addReference() {
@@ -233,7 +263,7 @@ function Home(props: {
       <section className="panel today-panel">
         <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s reflection</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
         <div className="daily-status">
-          <PersonStatus name="You" subtitle={yourDone ? 'You showed up today' : 'Your reflection is waiting'} done={yourDone} />
+          <PersonStatus name="You" subtitle={yourDone ? 'Reflection saved today' : 'Your reflection is waiting'} done={yourDone} />
           <div className="status-divider"><span>+</span></div>
           <PersonStatus name="Jordan" subtitle={partnerDone ? 'Jordan has shared today' : 'Reflection not shared'} done={partnerDone} partner />
         </div>
