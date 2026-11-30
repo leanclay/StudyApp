@@ -24,6 +24,10 @@ The invite code stays visible on Home until a second member joins. The Account s
 
 Only the Supabase publishable key belongs in the browser app. Never use a `service_role` key here. Existing local demo data stays in that browser and is not uploaded to the shared account.
 
+## Using Bound
+
+When signed in without a shared space, choose whether to create one and share its code or join with your partner's code. The Home screen includes a first-use walkthrough, which can be reopened with **How Bound works**. Mark the weekly Come, Follow Me reading complete when you have finished it; when both partners attest, the shared weekly reflections unlock.
+
 Before deploying, validate the local datasets and build:
 
 ```sh

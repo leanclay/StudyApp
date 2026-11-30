@@ -122,15 +122,27 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
           {mode === 'sign-in' ? 'New here? Create an account' : 'Already registered? Sign in'}
         </button>
       </> : <>
-        <h1>Connect with your partner</h1>
-        <p>Create a shared space, or enter the invite code your partner gave you.</p>
-        <form onSubmit={(event) => pair(event, 'create_couple')} className="account-form">
-          <button className="button-primary" disabled={busy}>Create shared space</button>
-        </form>
-        <form onSubmit={(event) => pair(event, 'join_couple')} className="account-form">
-          <label>Partner invite code<input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} autoComplete="off" required maxLength={16} /></label>
-          <button className="button-outline" disabled={busy}>Join shared space</button>
-        </form>
+        <h1>Choose how to start</h1>
+        <p>Either create a space and invite your partner, or join a space they created.</p>
+        <div className="account-choice-list">
+          <section className="account-choice">
+            <span className="eyebrow">OPTION 1 · CREATE</span>
+            <h2>Create a new shared space</h2>
+            <p>You’ll get a share code. Send it to your partner so they can join.</p>
+            <form onSubmit={(event) => pair(event, 'create_couple')} className="account-form">
+              <button className="button-primary" disabled={busy}>{busy ? 'Please wait…' : 'Create space and get a code'}</button>
+            </form>
+          </section>
+          <section className="account-choice">
+            <span className="eyebrow">OPTION 2 · JOIN</span>
+            <h2>Enter your partner’s share code</h2>
+            <p>If your partner already created a space, enter the code they shared with you.</p>
+            <form onSubmit={(event) => pair(event, 'join_couple')} className="account-form">
+              <label>Share code<input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} autoComplete="off" required maxLength={16} /></label>
+              <button className="button-outline" disabled={busy}>{busy ? 'Please wait…' : 'Join shared space'}</button>
+            </form>
+          </section>
+        </div>
         <button className="account-link" onClick={signOut}>Sign out</button>
         <button className="danger-link" onClick={deleteAccount} disabled={busy}>Delete account</button>
       </>}
