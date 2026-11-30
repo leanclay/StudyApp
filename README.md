@@ -16,9 +16,10 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 1. Create a Supabase project on the Free plan.
 2. In the Supabase SQL Editor, run [`supabase/migrations/20261129000100_create_couple_sync.sql`](./supabase/migrations/20261129000100_create_couple_sync.sql).
 3. Run [`supabase/migrations/20261129000200_account_and_partner_controls.sql`](./supabase/migrations/20261129000200_account_and_partner_controls.sql) in the SQL Editor.
-4. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
-5. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
-6. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
+4. Run [`supabase/migrations/20261129000300_short_invite_codes.sql`](./supabase/migrations/20261129000300_short_invite_codes.sql) to switch to eight-character share codes. This rotates existing codes, so share the updated code with anyone who has not joined yet.
+5. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
+6. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
+7. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
 
 The invite code stays visible on Home until a second member joins. The Account screen lets either member remove the other or leave the shared space; the affected member's reflections and weekly progress are deleted, and the remaining member gets a new invite code. Account deletion removes that person's account and data while preserving the other member's account and data.
 
@@ -27,6 +28,12 @@ Only the Supabase publishable key belongs in the browser app. Never use a `servi
 ## Using Bound
 
 When signed in without a shared space, choose whether to create one and share its code or join with your partner's code. The Home screen includes a first-use walkthrough, which can be reopened with **How Bound works**. Mark the weekly Come, Follow Me reading complete when you have finished it; when both partners attest, the shared weekly reflections unlock.
+
+## Install Bound
+
+Bound can be installed from its deployed HTTPS site. In a supported browser, use the browser's **Install app** or **Add to Home Screen** option. On iPhone or iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**.
+
+After the first online visit, the service worker keeps the app shell and static assets available offline. Sign-in, shared reflections, and partner sync still require an internet connection; private synced data is not cached by the service worker.
 
 Before deploying, validate the local datasets and build:
 
