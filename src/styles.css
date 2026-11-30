@@ -180,6 +180,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .account-settings-panel h3 { margin: 9px 0 7px; color: #344039; font: 500 20px 'Playfair Display', serif; }
 .account-settings-panel > p { margin: 0 0 17px; color: #858b81; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .account-settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-data-import { margin-top: 21px; padding-top: 17px; border-top: 1px solid #eeece5; }
+.account-data-import h4 { margin: 0 0 6px; color: #4b584b; font: 500 16px 'Playfair Display', serif; }
+.account-data-import > p { margin: 0 0 13px; color: #858b81; font-size: 10px; line-height: 1.55; }
+.account-data-import-input { display: none; }
+.account-data-import-preview { margin-top: 14px; padding: 14px; border: 1px solid #e6e5dc; border-radius: 3px 12px 3px 12px; background: #fbfaf6; }
+.account-data-import-preview > strong { color: #4b554d; font-size: 11px; overflow-wrap: anywhere; }
+.account-data-import-preview > p { margin: 7px 0 12px; color: #858b81; font-size: 10px; line-height: 1.5; }
+.account-data-import-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.account-data-import-actions .button-primary { min-width: 150px; }
 .journal-existing { margin-bottom: 14px; padding: 20px 22px; }
 .journal-existing-heading, .journal-existing-entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .journal-existing-heading h3 { margin: 5px 0 0; color: #344039; font: 500 18px 'Playfair Display', serif; }
@@ -291,6 +300,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .sync-indicator.local { color: #9c735c; }
 .account-link { padding: 6px 0; border: 0; color: #778273; background: transparent; font-size: 10px; }
 .account-link:hover { color: #435c49; }
+.destructive-confirmation-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(48, 59, 52, .48); backdrop-filter: blur(3px); }
+.destructive-confirmation { width: min(100%, 480px); padding: clamp(22px, 5vw, 32px); background: var(--white); border: 1px solid var(--line); border-radius: 4px 20px 4px 20px; box-shadow: 0 18px 55px rgba(34, 45, 37, .22); }
+.destructive-confirmation h2 { margin: 11px 0 9px; color: #344039; font: 500 25px/1.25 'Playfair Display', serif; }
+.destructive-confirmation p { margin: 0; color: #737c70; font: 14px/1.65 'DM Sans', sans-serif; }
+.destructive-confirmation-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.destructive-confirmation-actions button { min-height: 42px; }
+.destructive-confirmation-actions .button-danger { font-weight: 700; }
 .account-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--paper); }
 .account-card { width: min(100%, 520px); padding: 30px; background: var(--white); border: 1px solid var(--line); border-radius: 4px 20px 4px 20px; box-shadow: 0 12px 35px rgba(58, 76, 62, .06); }
 .account-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 600 18px 'Playfair Display', serif; }
@@ -532,7 +548,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .account-settings-panel h3 { margin: 10px 0 8px; font-size: 23px; line-height: 1.3; }
   .account-settings-panel > p { margin-bottom: 18px; font-size: 15px; line-height: 1.55; }
   .account-settings-actions { flex-direction: column; align-items: stretch; gap: 10px; }
-  .account-settings-actions button, .account-settings-panel > .button-outline, .account-settings-panel > .button-danger { width: 100%; min-height: 50px; font-size: 15px; }
+  .account-settings-actions button, .account-settings-panel > .button-outline, .account-settings-panel > .button-danger, .account-data-import > .button-outline { width: 100%; min-height: 50px; font-size: 15px; }
+  .account-data-import { margin-top: 22px; padding-top: 18px; }
+  .account-data-import h4 { font-size: 20px; }
+  .account-data-import > p { font-size: 14px; line-height: 1.55; }
+  .account-data-import-preview { padding: 14px; }
+  .account-data-import-preview > strong { font-size: 14px; }
+  .account-data-import-preview > p { font-size: 14px; }
+  .account-data-import-actions { align-items: stretch; flex-direction: column; gap: 4px; }
+  .account-data-import-actions .button-primary { width: 100%; min-height: 50px; }
+  .destructive-confirmation-backdrop { padding: 16px; }
+  .destructive-confirmation { padding: 22px 18px; }
+  .destructive-confirmation h2 { font-size: 27px; }
+  .destructive-confirmation p { font-size: 16px; line-height: 1.55; }
+  .destructive-confirmation-actions { flex-direction: column-reverse; gap: 9px; margin-top: 20px; }
+  .destructive-confirmation-actions button { width: 100%; min-height: 50px; font-size: 15px; }
 }
 @media (max-width: 370px) {
   .main-content { padding-right: 12px; padding-left: 12px; }

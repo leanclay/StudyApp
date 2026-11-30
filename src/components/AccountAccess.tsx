@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { deleteMyAccount } from '../lib/coupleSync'
 import { supabase } from '../lib/supabase'
+import { DestructiveConfirmation } from './DestructiveConfirmation'
 
 type Props = {
   user?: User
@@ -18,6 +19,7 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
   const [inviteCode, setInviteCode] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false)
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -93,7 +95,7 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
   }
 
   async function deleteAccount() {
-    if (!user || !window.confirm('Delete your account and your saved reflections and reading progress? This cannot be undone.')) return
+    if (!user) return
     setBusy(true)
     setMessage('')
     try {
@@ -101,6 +103,7 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
       onAccountDeleted()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to delete your account.')
+      setDeleteConfirmationOpen(false)
     } finally {
       setBusy(false)
     }
@@ -144,9 +147,19 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
           </section>
         </div>
         <button className="account-link" onClick={signOut}>Sign out</button>
-        <button className="danger-link" onClick={deleteAccount} disabled={busy}>Delete account</button>
+        <button className="danger-link" onClick={() => setDeleteConfirmationOpen(true)} disabled={busy}>Delete account</button>
       </>}
       {(message || externalMessage) && <p className="account-message" role="status">{message || externalMessage}</p>}
     </section>
+    {deleteConfirmationOpen && <DestructiveConfirmation
+      title="Delete your Bound account?"
+      description="Your account, reflections, and reading progress will be permanently deleted. This cannot be undone."
+      finalMessage="This is the last confirmation. Your account and saved data will be deleted permanently."
+      confirmLabel="Delete account"
+      busy={busy}
+      busyLabel="Deleting…"
+      onCancel={() => setDeleteConfirmationOpen(false)}
+      onConfirm={() => void deleteAccount()}
+    />}
   </main>
 }

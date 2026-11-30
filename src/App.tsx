@@ -315,6 +315,7 @@ function App() {
           text: saved.body,
           refs: saved.scripture_references,
           day: 'Today',
+          sharedDay: saved.shared_day,
           weekId: saved.week_id,
         }, ...current])
       } catch (error) {
@@ -322,8 +323,10 @@ function App() {
         return
       }
     } else {
+      const now = new Date()
+      const sharedDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
       setThoughts((current) => [
-        { id: String(Date.now()), author: 'You', text, refs: references, day: isCurrentWeek ? 'Today' : week.dates, weekId: week.id },
+        { id: String(Date.now()), author: 'You', text, refs: references, day: isCurrentWeek ? 'Today' : week.dates, sharedDay, weekId: week.id },
         ...current,
       ])
     }
@@ -490,6 +493,10 @@ function App() {
           {screen === 'account' && supabase && user && couple && <AccountSettings
             user={user}
             couple={couple}
+            reflections={thoughts}
+            weeks={weeks}
+            weeklyCompletions={weeklyCompletions}
+            onStudyDataImported={() => setCoupleRefresh((value) => value + 1)}
             onSignOut={signOut}
             onSpaceChanged={handleSpaceChanged}
             onAccountDeleted={handleAccountDeleted}

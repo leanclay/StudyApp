@@ -7,10 +7,19 @@ export type Reflection = {
   text: string
   refs: string[]
   day: string
+  sharedDay?: string
   weekId: string
 }
 
 export type WeeklyCompletion = { you: boolean; partner: boolean }
+
+export type StudyBackupReflection = {
+  id: string
+  weekId: string
+  sharedDay: string
+  text: string
+  refs: string[]
+}
 
 export type CoupleInfo = {
   id: string
@@ -119,6 +128,7 @@ export async function loadCoupleData(coupleId: string, userId: string, partnerNa
     text: row.body,
     refs: row.scripture_references,
     day: dayLabel(row.shared_day),
+    sharedDay: row.shared_day,
     weekId: row.week_id,
   }))
 
@@ -180,6 +190,71 @@ export async function updateReflection(
     .single()
   if (error) throw error
   return data
+}
+
+export async function mergeStudyBackup(
+  coupleId: string,
+  userId: string,
+  reflections: StudyBackupReflection[],
+  completedWeekIds: string[],
+) {
+  if (!supabase) throw new Error('Supabase is not configured')
+
+  let importedReflections = 0
+  let importedWeeks = 0
+
+  if (reflections.length > 0) {
+    const { data: existing, error } = await supabase
+      .from('reflections')
+      .select('id')
+      .eq('couple_id', coupleId)
+      .eq('user_id', userId)
+    if (error) throw error
+
+    const existingIds = new Set(existing.map((reflection) => reflection.id))
+    const missing = reflections.filter((reflection) => !existingIds.has(reflection.id))
+    for (let start = 0; start < missing.length; start += 500) {
+      const { error: insertError } = await supabase
+        .from('reflections')
+        .insert(missing.slice(start, start + 500).map((reflection) => ({
+          id: reflection.id,
+          couple_id: coupleId,
+          user_id: userId,
+          week_id: reflection.weekId,
+          shared_day: reflection.sharedDay,
+          body: reflection.text,
+          scripture_references: reflection.refs,
+        })))
+      if (insertError) throw insertError
+    }
+    importedReflections = missing.length
+  }
+
+  if (completedWeekIds.length > 0) {
+    const { data: existing, error } = await supabase
+      .from('weekly_progress')
+      .select('week_id')
+      .eq('couple_id', coupleId)
+      .eq('user_id', userId)
+    if (error) throw error
+
+    const existingWeeks = new Set(existing.map((progress) => progress.week_id))
+    const missing = completedWeekIds.filter((weekId) => !existingWeeks.has(weekId))
+    if (missing.length > 0) {
+      const { error: insertError } = await supabase
+        .from('weekly_progress')
+        .insert(missing.map((weekId) => ({
+          couple_id: coupleId,
+          user_id: userId,
+          week_id: weekId,
+          completed: true,
+        })))
+      if (insertError) throw insertError
+    }
+    importedWeeks = missing.length
+  }
+
+  return { importedReflections, importedWeeks }
 }
 
 export async function saveWeeklyCompletion(coupleId: string, userId: string, weekId: string, completed: boolean) {
