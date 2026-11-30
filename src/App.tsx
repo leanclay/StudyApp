@@ -388,10 +388,10 @@ function App() {
         </aside>
 
         <main className="main-content">
-          <div className="mobile-greeting">
-            <span className="eyebrow">{screen === 'home' ? todayLabels.long.toUpperCase() : 'SHARED STUDY'}</span>
+          {screen === 'home' && <div className="mobile-greeting">
+            <span className="eyebrow">{todayLabels.long.toUpperCase()}</span>
             <h1>{pageTitle}</h1>
-          </div>
+          </div>}
           {notice && <div className="notice" role="status"><span>✳</span>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
           {screen === 'home' && <Home
             week={week}
@@ -501,12 +501,12 @@ function Home(props: {
       <div className="tutorial-heading">
         <div><span className="eyebrow">WELCOME TO BOUND</span><h3 id="tutorial-title">A simple way to study together</h3></div>
       </div>
-      <p className="tutorial-intro">Read the weekly assignment, write what stands out, and share your thoughts. {inviteCode ? 'Your partner can join with the invite code above.' : 'Your partner’s progress and reflections appear here as you study together.'}</p>
+      <p className="tutorial-intro">Read this week’s assignment, write a reflection, and share your thoughts. {inviteCode ? 'Your partner can join with the code above.' : 'Your partner’s activity appears here.'}</p>
       <div className="tutorial-steps">
-        <article className="tutorial-step"><span>1</span><div><h4>Read</h4><p>Start with this week’s Come, Follow Me assignment. Use the arrows to browse other weeks.</p></div></article>
-        <article className="tutorial-step"><span>2</span><div><h4>Write</h4><p>Use Journal to save a thought, question, or scripture reference from your study.</p></div></article>
-        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>Open Shared to read together. Today’s reflections open when both of you have shared.</p></div></article>
-        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>When you finish the weekly reading, confirm it below. Your weekly reflections open after you both attest.</p></div></article>
+        <article className="tutorial-step"><span>1</span><div><h4>Read</h4><p>Read this week’s assignment. Use the arrows to browse other weeks.</p></div></article>
+        <article className="tutorial-step"><span>2</span><div><h4>Write</h4><p>Save a thought, question, or scripture reference in Journal.</p></div></article>
+        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>Read each other’s reflections in Shared once both have contributed.</p></div></article>
+        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>Confirm when you finish the week. Both confirmations unlock weekly reflections.</p></div></article>
       </div>
       <div className="tutorial-footer">
         <button type="button" className="button-primary tutorial-dismiss" onClick={onDismissTutorial}>Got it, start studying <span>→</span></button>

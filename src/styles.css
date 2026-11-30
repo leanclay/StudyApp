@@ -311,89 +311,222 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .today-panel { padding: 21px; }
 }
 @media (max-width: 640px) {
-  body { background: #f7f5ef; }
-  .topbar { height: 62px; padding: 0 19px; }
-  .brand-mark { width: 27px; height: 27px; font-size: 18px; }
-  .brand-name { font-size: 21px; }
+  body { background: #f7f5ef; font-size: 16px; -webkit-text-size-adjust: 100%; }
+  button { touch-action: manipulation; }
+  .topbar { height: 64px; gap: 12px; padding: 0 16px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 30px; height: 30px; font-size: 19px; }
+  .brand-name { font-size: 22px; }
   .topbar-tagline { display: none; }
-  .profile-button { gap: 7px; }
+  .profile-button { gap: 0; margin-left: 0; }
   .profile-label { display: none; }
-  .profile-button .avatar { width: 29px; height: 29px; }
-  .profile-label { font-size: 10px; }
-  .sync-indicator { font-size: 8px; }
-  .sign-out-button { font-size: 9px; }
-  .layout { display: block; min-height: calc(100vh - 62px); }
+  .profile-button .avatar { width: 34px; height: 34px; }
+  .sync-indicator { margin-left: auto; font-size: 12px; }
+  .sign-out-button { min-height: 44px; padding: 6px 0; font-size: 13px; }
+  .layout { display: block; min-height: calc(100vh - 64px); }
   .sidebar { display: none; }
-  .main-content { padding: 22px 16px 92px; }
-  .mobile-greeting { display: block; margin: 0 4px 17px; }
-  .mobile-greeting h1 { margin: 6px 0 0; color: #39453c; font: 500 23px 'Playfair Display', serif; }
-  .mobile-greeting .eyebrow { font-size: 8px; }
-  .week-hero { padding: 21px 19px 0; border-radius: 3px 19px 3px 19px; }
-  .week-hero h2 { font-size: 27px; margin-top: 13px; }
-  .hero-theme { font-size: 12px; }
-  .readings-row { gap: 6px; padding: 17px 0 19px; }
-  .reading-pill { padding: 5px 8px; font-size: 9px; }
-  .week-switcher { margin: 0 -19px; padding: 10px 17px; }
-  .week-switcher-copy { flex-direction: column; gap: 3px; }
-  .week-switcher-copy span { font-size: 7px; }
-  .week-switcher-copy strong { font-size: 11px; }
-  .home-grid { gap: 11px; margin-top: 11px; }
-  .today-panel { padding: 18px 16px; }
-  .weekly-attestation { padding: 0; }
-  .attestation-achievement { flex-wrap: wrap; }
-  .attestation-achievement .button-outline { width: 100%; }
-  .account-card { padding: 22px; }
-  .tutorial-card { padding: 17px 15px; }
-  .tutorial-footer .tutorial-dismiss { width: 100%; }
-  .panel-heading h3 { font-size: 18px; }
-  .person-status { gap: 7px; }
-  .person-status .avatar { width: 29px; height: 29px; font-size: 10px; }
-  .person-copy span { font-size: 8px; }
-  .status-divider { width: 23px; }
-  .status-check { width: 16px; height: 16px; }
-  .daily-status { margin: 18px 0 16px; }
-  .today-actions { gap: 10px; }
-  .button-primary { padding: 11px 12px; }
-  .text-button { font-size: 9px; }
-  .attestation-summary { gap: 8px; padding: 14px 12px; }
-  .attestation-summary-emblem { width: 34px; height: 34px; font-size: 16px; }
-  .attestation-summary-title { font-size: 15px; }
-  .attestation-summary-status { font-size: 8px; }
-  .attestation-summary-count { min-width: 37px; padding: 5px 6px; }
-  .attestation-content { padding: 14px 13px 16px; }
-  .button-outline { padding: 8px 8px; font-size: 8px; }
-  .bottom-nav { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; display: block; padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); background: rgba(250, 248, 243, .96); border-top: 1px solid #e9e6de; backdrop-filter: blur(12px); }
+  .main-content { padding: 20px 16px calc(104px + env(safe-area-inset-bottom)); }
+  .mobile-greeting { display: block; margin: 0 2px 14px; }
+  .mobile-greeting h1 { margin: 6px 0 0; color: #39453c; font: 500 27px/1.2 'Playfair Display', serif; }
+  .eyebrow, .mobile-greeting .eyebrow { font-size: 12px; letter-spacing: .08em; }
+  .page-content { width: 100%; }
+  .subpage { padding: 0 0 24px; }
+  .subpage-intro { margin: 0 2px 24px; }
+  .subpage-intro h2 { margin-top: 10px; font-size: 32px; }
+  .subpage-intro p { font-size: 16px; line-height: 1.55; }
+  .notice { margin-bottom: 18px; padding: 14px; gap: 12px; font-size: 15px; line-height: 1.5; }
+  .notice button { min-width: 44px; min-height: 44px; }
+
+  .partner-invite { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; padding: 18px; }
+  .partner-invite-copy h3 { margin: 7px 0; font-size: 21px; }
+  .partner-invite-copy p { font-size: 15px; line-height: 1.5; }
+  .partner-invite-code { min-height: 48px; display: grid; place-items: center; font-size: 17px; }
+  .partner-invite .button-outline { width: 100%; }
+
+  .tutorial-card { margin-bottom: 18px; padding: 20px 18px; }
+  .tutorial-heading h3 { font-size: 24px; line-height: 1.25; }
+  .tutorial-intro { margin: 12px 0 16px; font-size: 16px; line-height: 1.5; }
+  .tutorial-steps { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tutorial-step { gap: 13px; padding: 15px; }
+  .tutorial-step > span { width: 32px; height: 32px; font-size: 15px; }
+  .tutorial-step h4 { margin: 1px 0 5px; font-size: 18px; }
+  .tutorial-step p { font-size: 14px; line-height: 1.55; }
+  .tutorial-footer { margin-top: 18px; }
+  .tutorial-footer .tutorial-dismiss { width: 100%; min-height: 52px; font-size: 16px; }
+  .tutorial-trigger { margin: 0 0 16px auto; padding: 9px 10px; font-size: 14px; }
+
+  .week-hero { padding: 20px 18px 0; border-radius: 4px 20px 4px 20px; }
+  .hero-kicker { font-size: 12px; letter-spacing: .12em; }
+  .hero-flower { font-size: 28px; }
+  .week-hero h2 { margin: 13px 0 6px; font-size: clamp(27px, 7.5vw, 32px); line-height: 1.15; }
+  .hero-theme { font-size: 16px; line-height: 1.45; }
+  .readings-row { gap: 8px; padding: 19px 0 21px; }
+  .reading-pill { gap: 8px; padding: 8px 11px; font-size: 14px; }
+  .reading-pill > span { width: 22px; height: 22px; font-size: 12px; }
+  .week-switcher { gap: 10px; margin: 0 -18px; padding: 10px 12px; }
+  .round-control { width: 44px; height: 44px; flex: 0 0 44px; font-size: 20px; }
+  .week-switcher-copy { min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+  .week-switcher-copy span { font-size: 12px; letter-spacing: .05em; }
+  .week-switcher-copy strong { font-size: 15px; }
+
+  .home-grid { gap: 14px; margin-top: 14px; }
+  .today-panel { padding: 20px 18px; }
+  .panel-heading h3 { margin-top: 6px; font-size: 23px; }
+  .date-stamp { flex: 0 0 auto; padding: 7px 9px; font-size: 12px; letter-spacing: .06em; }
+  .daily-status { flex-direction: column; align-items: stretch; gap: 10px; margin: 19px 0 16px; }
+  .person-status { flex: none; gap: 12px; padding: 11px 12px; border: 1px solid #eeece4; border-radius: 3px 12px 3px 12px; background: #fbfaf6; }
+  .person-status .avatar { width: 38px; height: 38px; font-size: 14px; }
+  .person-copy { gap: 4px; }
+  .person-copy strong { font-size: 16px; }
+  .person-copy span { font-size: 13px; white-space: normal; }
+  .status-divider { display: none; }
+  .status-check { width: 26px; height: 26px; font-size: 15px; }
+  .daily-share-note { font-size: 15px; line-height: 1.55; }
+  .today-actions { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 17px; }
+  .today-actions > button { width: 100%; }
+  .button-primary { min-height: 50px; padding: 12px 16px; font-size: 16px; }
+  .button-primary > span { font-size: 18px; }
+  .button-outline { min-height: 48px; padding: 11px 14px; font-size: 15px; white-space: normal; }
+  .text-button { min-height: 44px; padding: 8px 0; font-size: 15px; }
+
+  .weekly-attestation { margin-top: 14px; padding: 0; }
+  .attestation-summary { gap: 10px; padding: 16px 14px; }
+  .attestation-summary-emblem { width: 38px; height: 38px; font-size: 18px; }
+  .attestation-summary-copy { gap: 5px; }
+  .attestation-summary-copy .eyebrow { font-size: 11px; }
+  .attestation-summary-title { font-size: 18px; line-height: 1.3; }
+  .attestation-summary-status { font-size: 13px; line-height: 1.4; }
+  .attestation-summary-count { min-width: 42px; padding: 7px; font-size: 13px; }
+  .attestation-chevron { font-size: 22px; }
+  .attestation-content { padding: 17px 16px 19px; }
+  .attestation-explanation { margin-bottom: 14px; font-size: 15px; line-height: 1.55; }
+  .attestation-button { min-height: 54px; gap: 10px; margin: 16px 0; padding: 13px; font-size: 16px; line-height: 1.35; }
+  .attestation-members { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .attestation-member { gap: 12px; padding: 12px; }
+  .attestation-member .avatar { width: 36px; height: 36px; font-size: 13px; }
+  .attestation-member-copy { gap: 4px; }
+  .attestation-member-copy strong { font-size: 15px; }
+  .attestation-member-copy small { font-size: 13px; }
+  .attestation-member-mark { width: 26px; height: 26px; font-size: 15px; }
+  .attestation-progress { flex-wrap: wrap; gap: 9px 12px; margin-top: 16px; font-size: 13px; }
+  .attestation-progress-track { min-width: 100%; height: 8px; order: 1; }
+  .attestation-hint { margin-top: 13px; font-size: 13px; }
+  .attestation-achievement { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; margin-top: 17px; padding: 14px; }
+  .achievement-star { width: 40px; height: 40px; font-size: 20px; }
+  .attestation-achievement strong { font-size: 17px; line-height: 1.35; }
+  .attestation-achievement p { font-size: 14px; line-height: 1.5; }
+  .attestation-achievement .button-outline { grid-column: 1 / -1; width: 100%; }
+
+  .bottom-nav { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: block; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid #e9e6de; background: rgba(250, 248, 243, .97); backdrop-filter: blur(12px); }
   .bottom-nav .nav-items { flex-direction: row; justify-content: space-around; gap: 2px; }
-  .bottom-nav .nav-item { flex: 1; flex-direction: column; gap: 4px; justify-content: center; padding: 5px 3px; font-size: 8px; }
-  .bottom-nav .nav-icon { font-size: 17px; }
+  .bottom-nav .nav-item { min-width: 0; min-height: 58px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; padding: 7px 2px; border-radius: 10px; font-size: 12px; text-align: center; }
+  .bottom-nav .nav-icon { width: auto; font-size: 22px; }
   .bottom-nav .nav-item.active { background: transparent; color: #50664f; }
   .bottom-nav .nav-item.active .nav-icon { color: #506b55; }
-  .subpage { padding-top: 0; }
-  .subpage-intro { margin: 3px 2px 22px; }
-  .subpage-intro h2 { font-size: 29px; }
-  .subpage-intro p { font-size: 12px; }
-  .journal-form { padding: 19px 16px; }
-  .journal-form textarea { min-height: 150px; }
-  .reference-suggestions { gap: 5px; }
-  .reference-suggestions button { padding: 6px 7px; font-size: 8px; }
-  .form-meta { font-size: 8px; }
-  .thought-card { padding: 16px; }
-  .thought-text { font-size: 14px; }
-  .locked-card { padding: 23px 17px; }
-  .history-week { grid-template-columns: 52px minmax(0, 1fr) 59px 9px; gap: 8px; padding: 14px 10px; }
-  .history-week-date { font-size: 15px; }
-  .history-week-copy strong { font-size: 12px; }
-  .history-week-copy > span:last-child { font-size: 7px; }
-  .history-week-counts > span { font-size: 5px; }
-  .history-week-counts > div { gap: 3px; font-size: 8px; }
+
+  .journal-form { padding: 22px 18px; }
+  .field-label { margin-bottom: 11px; font-size: 19px; }
+  .reference-field { margin-top: 25px; }
+  .reference-field .field-label { font-size: 18px; }
+  .reference-field .field-label span { margin-left: 5px; font-size: 12px; }
+  .journal-form textarea { min-height: 230px; padding: 15px; font-size: 17px; line-height: 1.65; }
+  .form-meta { flex-direction: column; gap: 5px; padding-top: 10px; font-size: 13px; line-height: 1.45; }
+  .reference-input-row { gap: 10px; padding: 0 12px; }
+  .reference-input-row input { height: 50px; font-size: 16px; }
+  .add-reference { min-height: 40px; padding: 7px 11px; font-size: 14px; }
+  .reference-suggestions { gap: 8px; margin-top: 12px; }
+  .reference-suggestions button { min-height: 40px; padding: 8px 11px; font-size: 13px; }
+  .reference-chips { gap: 8px; margin-top: 12px; }
+  .reference-chip { gap: 9px; min-height: 38px; padding: 6px 8px 6px 12px; font-size: 13px; }
+  .reference-chip button { min-width: 32px; min-height: 32px; font-size: 19px; }
+  .journal-footer { justify-content: stretch; gap: 12px; margin-top: 23px; padding-top: 16px; }
+  .journal-footer .text-button { flex: 0 0 70px; }
+  .journal-footer .button-primary { min-width: 0; flex: 1; padding-right: 9px; padding-left: 9px; }
+  .privacy-note { align-items: flex-start; gap: 12px; margin: 17px 2px; }
+  .privacy-note p { font-size: 14px; line-height: 1.55; }
+
+  .day-tabs { gap: 0; margin-bottom: 18px; }
+  .day-tabs button { min-height: 50px; flex: 1; padding: 0 4px 10px; font-size: 16px; white-space: nowrap; }
+  .day-tabs button span { display: block; margin: 2px 0 0; font-size: 11px; }
+  .thought-list { gap: 12px; }
+  .thought-card { padding: 18px 16px; }
+  .thought-header { gap: 9px; font-size: 14px; }
+  .small-avatar { width: 34px; height: 34px; font-size: 13px; }
+  .thought-time { font-size: 12px; letter-spacing: .05em; }
+  .thought-text { margin: 15px 0; font-size: 17px; line-height: 1.65; }
+  .thought-refs { gap: 8px; }
+  .thought-refs span { padding: 8px 11px; font-size: 13px; }
+  .shared-footer { align-items: flex-start; gap: 8px; margin: 12px 2px; font-size: 14px; line-height: 1.45; }
+  .locked-card { padding: 27px 19px; }
+  .lock-illustration { width: 100px; height: 100px; }
+  .locked-card > .eyebrow { font-size: 11px; }
+  .locked-card h3 { font-size: 27px; line-height: 1.2; }
+  .locked-card > p { font-size: 16px; line-height: 1.6; }
+  .unlock-checklist { margin: 21px auto 18px; padding: 7px 13px; }
+  .unlock-checklist > div { gap: 10px; padding: 13px 0; font-size: 14px; line-height: 1.4; }
+  .unlock-checklist > div > span:first-child { width: 24px; height: 24px; flex: 0 0 auto; }
+  .unlock-checklist b { font-size: 11px; letter-spacing: .06em; }
+  .empty-thoughts { padding: 34px 20px; }
+  .empty-thoughts h3 { font-size: 22px; }
+  .empty-thoughts p { font-size: 16px; line-height: 1.5; }
+
+  .history-summary { gap: 12px; padding: 16px; }
+  .history-summary-icon { width: 44px; height: 44px; flex: 0 0 auto; }
+  .history-summary h3 { font-size: 20px; }
+  .history-summary p { font-size: 14px; line-height: 1.4; }
+  .history-total { padding-left: 12px; }
+  .history-total strong { font-size: 24px; }
+  .history-total span { font-size: 12px; }
+  .history-section-heading { align-items: center; margin: 24px 0 12px; }
+  .history-section-heading h3 { font-size: 22px; }
+  .history-years { font-size: 14px; }
+  .history-week { min-height: 92px; grid-template-columns: minmax(0, 1fr) 30px; grid-template-rows: auto auto auto; gap: 4px 8px; padding: 14px 12px; }
+  .history-week-date { grid-column: 1; grid-row: 1; flex-direction: row; align-items: baseline; gap: 7px; font-size: 16px; }
+  .history-week-date i { font-size: 13px; }
+  .history-week-copy { grid-column: 1; grid-row: 2; gap: 4px; }
+  .history-week-kicker { font-size: 12px; letter-spacing: .04em; }
+  .history-week-kicker b { margin-left: 4px; font-size: 11px; }
+  .history-week-copy strong { font-size: 16px; line-height: 1.35; }
+  .history-week-copy > span:last-child { font-size: 12px; white-space: normal; }
+  .history-week-counts { grid-column: 1; grid-row: 3; align-items: flex-start; gap: 4px; }
+  .history-week-counts > div { gap: 6px; font-size: 12px; }
+  .history-week-counts > span { font-size: 12px; letter-spacing: .04em; }
+  .mini-dot { width: 8px; height: 8px; }
+  .history-arrow { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 20px; }
+  .history-footer { padding: 20px 0; font-size: 15px; }
+
+  .account-page { align-items: start; padding: 18px 14px; }
+  .account-card { width: min(100%, 520px); padding: 24px 20px; }
+  .account-brand { font-size: 20px; }
+  .account-card h1 { margin: 27px 0 9px; font-size: 31px; line-height: 1.2; }
+  .account-card > p { margin-bottom: 22px; font-size: 16px; line-height: 1.55; }
+  .account-form { gap: 17px; margin-top: 18px; }
+  .account-form label { gap: 8px; font-size: 15px; }
+  .account-form input { height: 52px; padding: 0 13px; font-size: 16px; }
+  .account-form button { min-height: 52px; font-size: 16px; }
+  .account-choice-list { gap: 14px; margin-top: 20px; }
+  .account-choice { padding: 18px; }
+  .account-choice h2 { margin: 8px 0 7px; font-size: 21px; line-height: 1.3; }
+  .account-choice > p { font-size: 15px; line-height: 1.55; }
+  .account-choice .account-form { margin-top: 15px; }
+  .account-link, .danger-link { min-height: 48px; margin-top: 14px; font-size: 15px; }
+  .account-link { text-align: left; }
+  .account-message { padding: 13px 14px; font-size: 15px; line-height: 1.5; }
+  .account-settings-panel { margin-bottom: 14px; padding: 20px; }
+  .account-settings-panel h3 { margin: 10px 0 8px; font-size: 23px; line-height: 1.3; }
+  .account-settings-panel > p { margin-bottom: 18px; font-size: 15px; line-height: 1.55; }
+  .account-settings-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .account-settings-actions button, .account-settings-panel > .button-danger { width: 100%; min-height: 50px; font-size: 15px; }
 }
 @media (max-width: 370px) {
-  .main-content { padding-left: 12px; padding-right: 12px; }
-  .profile-label { display: none; }
-  .today-panel { padding: 16px 13px; }
-  .tutorial-steps { grid-template-columns: minmax(0, 1fr); }
-  .attestation-members { grid-template-columns: minmax(0, 1fr); }
-  .person-status .avatar { width: 26px; height: 26px; }
-  .person-copy span { max-width: 77px; }
-  .button-outline { padding: 8px 6px; }
+  .main-content { padding-right: 12px; padding-left: 12px; }
+  .topbar { gap: 8px; padding-right: 12px; padding-left: 12px; }
+  .topbar .brand-name { font-size: 20px; }
+  .sync-indicator { font-size: 12px; }
+  .today-panel { padding: 18px 14px; }
+  .attestation-summary { gap: 8px; padding-right: 11px; padding-left: 11px; }
+  .attestation-summary-emblem { width: 34px; height: 34px; }
+  .attestation-summary-title { font-size: 17px; }
+  .account-card { padding: 22px 18px; }
+  .bottom-nav .nav-item { font-size: 12px; }
 }
