@@ -1,11 +1,12 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AccountAccess } from './components/AccountAccess'
+import { AccountSettings } from './components/AccountSettings'
 import { getCoupleInfo, loadCoupleData, saveReflection, saveWeeklyCompletion, type CoupleInfo, type Reflection } from './lib/coupleSync'
 import { supabase, supabaseConfigIncomplete } from './lib/supabase'
 import { curriculumWeeks, getCurrentWeekIndex, getTodayLabels, getWeekReferenceSuggestions, type ReadingWeek } from './data/curriculum'
 
-type Screen = 'home' | 'journal' | 'shared' | 'history'
+type Screen = 'home' | 'journal' | 'shared' | 'history' | 'account'
 type Thought = Reflection
 
 const weeks = curriculumWeeks
@@ -59,6 +60,7 @@ const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'journal', label: 'Journal', icon: '✎' },
   { id: 'shared', label: 'Shared', icon: '♡' },
   { id: 'history', label: 'History', icon: '◷' },
+  { id: 'account', label: 'Account', icon: '◎' },
 ]
 
 function App() {
@@ -216,6 +218,7 @@ function App() {
     journal: 'Your journal',
     shared: 'Shared reflections',
     history: 'Your journal history',
+    account: 'Account and partner',
   }[screen]), [screen])
   const todayLabels = getTodayLabels()
 
@@ -316,14 +319,26 @@ function App() {
     setScreen('journal')
   }
 
+  function handleAccountDeleted() {
+    setNotice('Your account has been deleted.')
+    setScreen('home')
+    setCouple(null)
+  }
+
+  function handleSpaceChanged(message: string) {
+    setNotice(message)
+    setScreen('home')
+    setCoupleRefresh((value) => value + 1)
+  }
+
   if (supabaseConfigIncomplete) return <main className="account-page"><section className="account-card"><h1>Supabase setup is incomplete</h1><p>Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or remove both values to use local-only mode.</p></section></main>
   if (supabase && authLoading) return <main className="account-page"><p role="status">Connecting to Supabase…</p></main>
-  if (supabase && !user) return <AccountAccess onComplete={() => setNotice('Signed in.')} externalMessage={notice} />
+  if (supabase && !user) return <AccountAccess onComplete={() => setNotice('Signed in.')} onAccountDeleted={handleAccountDeleted} externalMessage={notice} />
   if (supabase && user && (coupleLoading || (couple && syncLoading))) return <main className="account-page"><p role="status">Loading your shared study…</p></main>
   if (supabase && user && !couple) return <AccountAccess user={user} externalMessage={notice} onComplete={(inviteCode) => {
     if (inviteCode) setNotice('Your shared space is ready. The invite code is on your home screen.')
     setCoupleRefresh((value) => value + 1)
-  }} />
+  }} onAccountDeleted={handleAccountDeleted} />
 
   return (
     <div className="app-shell">
@@ -358,7 +373,7 @@ function App() {
           {notice && <div className="notice" role="status"><span>✳</span>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
           {screen === 'home' && <Home
             week={week}
-            inviteCode={couple?.inviteCode ?? null}
+            inviteCode={couple && !couple.hasPartner ? couple.inviteCode : null}
             onCopyInviteCode={copyInviteCode}
             partnerName={partnerName}
             weekIndex={weekIndex}
@@ -401,6 +416,12 @@ function App() {
             onHistory={() => setScreen('history')}
           />}
           {screen === 'history' && <History thoughts={thoughts} weeks={weeks} currentWeekIndex={currentWeekIndex} weeklyCompletions={weeklyCompletions} partnerName={partnerName} onOpenWeek={(index) => { setWeekIndex(index); setScreen('home') }} />}
+          {screen === 'account' && supabase && user && couple && <AccountSettings
+            user={user}
+            couple={couple}
+            onSpaceChanged={handleSpaceChanged}
+            onAccountDeleted={handleAccountDeleted}
+          />}
         </main>
       </div>
 
@@ -412,7 +433,8 @@ function App() {
 }
 
 function Navigation({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
-  return <div className="nav-items">{navItems.map((item) => (
+  const items = supabase ? navItems : navItems.filter((item) => item.id !== 'account')
+  return <div className="nav-items">{items.map((item) => (
     <button key={item.id} className={`nav-item ${screen === item.id ? 'active' : ''}`} onClick={() => setScreen(item.id)} aria-current={screen === item.id ? 'page' : undefined}>
       <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
     </button>

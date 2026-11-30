@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { deleteMyAccount } from '../lib/coupleSync'
 import { supabase } from '../lib/supabase'
 
 type Props = {
   user?: User
   onComplete: (inviteCode?: string) => void
+  onAccountDeleted: () => void
   externalMessage?: string
 }
 
-export function AccountAccess({ user, onComplete, externalMessage }: Props) {
+export function AccountAccess({ user, onComplete, onAccountDeleted, externalMessage }: Props) {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -90,6 +92,20 @@ export function AccountAccess({ user, onComplete, externalMessage }: Props) {
     }
   }
 
+  async function deleteAccount() {
+    if (!user || !window.confirm('Delete your account and your saved reflections and reading progress? This cannot be undone.')) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await deleteMyAccount()
+      onAccountDeleted()
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to delete your account.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return <main className="account-page">
     <section className="account-card">
       <div className="account-brand"><span className="brand-mark">B</span><strong>Bound</strong></div>
@@ -116,6 +132,7 @@ export function AccountAccess({ user, onComplete, externalMessage }: Props) {
           <button className="button-outline" disabled={busy}>Join shared space</button>
         </form>
         <button className="account-link" onClick={signOut}>Sign out</button>
+        <button className="danger-link" onClick={deleteAccount} disabled={busy}>Delete account</button>
       </>}
       {(message || externalMessage) && <p className="account-message" role="status">{message || externalMessage}</p>}
     </section>

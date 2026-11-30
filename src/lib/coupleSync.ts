@@ -16,6 +16,7 @@ export type CoupleInfo = {
   id: string
   inviteCode: string
   partnerName: string
+  hasPartner: boolean
 }
 
 function dayLabel(day: string) {
@@ -58,7 +59,7 @@ export async function getCoupleInfo(userId: string): Promise<CoupleInfo | null> 
     .eq('couple_id', couple.id)
   if (membersError) throw membersError
   const partnerId = members.find((member) => member.user_id !== userId)?.user_id
-  if (!partnerId) return { id: couple.id, inviteCode: couple.invite_code, partnerName: 'Partner' }
+  if (!partnerId) return { id: couple.id, inviteCode: couple.invite_code, partnerName: 'Partner', hasPartner: false }
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
@@ -70,7 +71,29 @@ export async function getCoupleInfo(userId: string): Promise<CoupleInfo | null> 
     id: couple.id,
     inviteCode: couple.invite_code,
     partnerName: profile.display_name,
+    hasPartner: true,
   }
+}
+
+export async function removePartner() {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { error } = await supabase.rpc('remove_partner')
+  if (error) throw error
+}
+
+export async function leaveCouple() {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { error } = await supabase.rpc('leave_couple')
+  if (error) throw error
+}
+
+export async function deleteMyAccount() {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { error } = await supabase.rpc('delete_my_account')
+  if (error) throw error
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
+  if (signOutError) throw signOutError
 }
 
 export async function loadCoupleData(coupleId: string, userId: string, partnerName: string) {
