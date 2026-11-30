@@ -186,13 +186,13 @@ export function validateCanon(canon) {
 }
 
 export function validateCurricula(canon, curricula) {
-  if (!Array.isArray(curricula.years) || curricula.years.length !== 2) {
-    throw new Error('Curricula must contain the approved 2025 and 2026 schedules')
+  if (!Array.isArray(curricula.years) || curricula.years.length !== 3) {
+    throw new Error('Curricula must contain the approved 2025, 2026, and 2027 schedules')
   }
 
   const summaries = []
   for (const year of curricula.years) {
-    if (!['2025', '2026'].includes(String(year.year)) || year.weeks.length !== 52) {
+    if (!['2025', '2026', '2027'].includes(String(year.year)) || year.weeks.length !== 52) {
       throw new Error(`${year.year}: schedule must contain 52 weeks`)
     }
     let previousEnd
@@ -221,8 +221,10 @@ export function validateCurricula(canon, curricula) {
     }
     summaries.push({ year: year.year, weeks: year.weeks.length })
   }
-  if (curricula.years[0].year !== 2025 || curricula.years[1].year !== 2026) {
-    throw new Error('Curriculum years must be ordered 2025, then 2026')
+  if (curricula.years[0].year !== 2025
+    || curricula.years[1].year !== 2026
+    || curricula.years[2].year !== 2027) {
+    throw new Error('Curriculum years must be ordered 2025, 2026, then 2027')
   }
   return summaries
 }

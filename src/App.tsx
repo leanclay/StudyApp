@@ -13,9 +13,9 @@ type Thought = {
 const weeks = curriculumWeeks
 const initialThoughts: Thought[] = [
   { id: 4, author: 'Jordan', text: 'Today I’m trying to trust that I don’t have to have the whole path figured out. One next step is enough.', refs: ['Daniel 6:10'], day: 'Today' },
-  { id: 1, author: 'Jordan', text: 'I keep coming back to the idea that courage can be quiet and still be real. I needed that reminder today.', refs: ['Daniel 1:8'], day: 'Yesterday' },
-  { id: 2, author: 'You', text: 'A quiet nudge to slow down and notice where I’m already being led.', refs: ['Daniel 2:20–21'], day: 'Yesterday' },
-  { id: 3, author: 'Jordan', text: 'This story feels different after a long week. Maybe being restored starts with letting myself be cared for.', refs: ['Daniel 3:17–18'], day: 'November 12' },
+  { id: 1, author: 'Jordan', text: 'Daniel chose obedience even when it put him at risk. His example helped me think about how to handle pressure in my own life.', refs: ['Daniel 1:8'], day: 'Yesterday' },
+  { id: 2, author: 'You', text: 'I noticed how God gives Daniel knowledge through prayer. I should make more room for prayer when decisions feel difficult.', refs: ['Daniel 2:20–21'], day: 'Yesterday' },
+  { id: 3, author: 'Jordan', text: 'This week I was reminded that faith does not remove hard choices. It gives us courage to act on what we know is right.', refs: ['Daniel 3:17–18'], day: 'November 12' },
 ]
 const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -67,10 +67,10 @@ function App() {
     : thoughts.filter((thought) => thought.day === selectedDay)
 
   const pageTitle = useMemo(() => ({
-    home: 'A little space to grow.',
+    home: 'Study together',
     journal: 'Your journal',
-    shared: 'A thought to share.',
-    history: 'Look how far you’ve come.',
+    shared: 'Shared reflections',
+    history: 'Your journal history',
   }[screen]), [screen])
   const todayLabels = getTodayLabels()
 
@@ -109,7 +109,7 @@ function App() {
     setEntryText('')
     setReferences([])
     setReferenceInput('')
-    setNotice('Your reflection is saved. Thank you for showing up today.')
+    setNotice('Your reflection is saved.')
     setScreen('home')
   }
 
@@ -121,11 +121,11 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <button className="brand" onClick={() => setScreen('home')} aria-label="Lumyn home">
-          <span className="brand-mark">l<span>✳</span></span>
-          <span className="brand-name">lumyn</span>
+        <button className="brand" onClick={() => setScreen('home')} aria-label="Bound Together home">
+          <span className="brand-mark">BT</span>
+          <span className="brand-name">Bound Together</span>
         </button>
-        <div className="topbar-tagline">Read Scripture. Grow Together.</div>
+        <div className="topbar-tagline">Study the scriptures together.</div>
         <div className="profile-button" aria-label="You and Jordan"><span className="avatar you-avatar">Y</span><span className="profile-label">You &amp; Jordan</span></div>
       </header>
 
@@ -135,10 +135,9 @@ function App() {
           <Navigation screen={screen} setScreen={setScreen} />
           <div className="sidebar-note">
             <span className="note-spark">✳</span>
-            <p>Small moments of reflection make room for a deeper connection.</p>
-            <span className="note-signature">A little, often.</span>
+            <p>Read, record impressions, and share with one another.</p>
           </div>
-          <div className="sidebar-footer">A shared practice, just for two <span>♡</span></div>
+          <div className="sidebar-footer">A shared study journal <span>♡</span></div>
         </aside>
 
         <main className="main-content">
@@ -209,7 +208,7 @@ function Navigation({ screen, setScreen }: { screen: Screen; setScreen: (screen:
 function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; weekIndex: number; onChangeWeek: (direction: number) => void }) {
   return <div className="week-switcher">
     <button className="round-control" onClick={() => onChangeWeek(-1)} disabled={weekIndex === 0} aria-label="Previous week">←</button>
-    <div className="week-switcher-copy"><span>COME, FOLLOW ME {week.year} <i>·</i> WEEK {week.number}</span><strong>{week.dates}</strong></div>
+    <div className="week-switcher-copy"><span>COME TOGETHER {week.year} <i>·</i> WEEK {week.number}</span><strong>{week.dates}</strong></div>
     <button className="round-control" onClick={() => onChangeWeek(1)} disabled={weekIndex === weeks.length - 1} aria-label="Next week">→</button>
   </div>
 }
@@ -226,21 +225,21 @@ function Home(props: {
       <div className="hero-texture" />
       <div className="hero-top"><span className="hero-kicker">YOUR WEEKLY READING</span><span className="hero-flower">✳</span></div>
       <h2>{week.title}</h2>
-      <p className="hero-theme">A shared reading, one week at a time.</p>
+      <p className="hero-theme">This week’s scripture reading.</p>
       <WeekSwitcher week={week} weekIndex={weekIndex} onChangeWeek={onChangeWeek} />
     </section>
 
     <div className="home-grid">
       <section className="panel today-panel">
-        <div className="panel-heading"><div><span className="eyebrow">YOUR DAILY MOMENT</span><h3>Today, in a few words</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
+        <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s reflection</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
         <div className="daily-status">
           <PersonStatus name="You" subtitle={yourDone ? 'You showed up today' : 'Your reflection is waiting'} done={yourDone} />
           <div className="status-divider"><span>+</span></div>
-          <PersonStatus name="Jordan" subtitle={partnerDone ? 'Jordan has shared today' : 'Still making space'} done={partnerDone} partner />
+          <PersonStatus name="Jordan" subtitle={partnerDone ? 'Jordan has shared today' : 'Reflection not shared'} done={partnerDone} partner />
         </div>
         <div className={`unlock-banner ${unlocked ? 'is-unlocked' : ''}`}>
           <span className="unlock-icon">{unlocked ? '✧' : '⌑'}</span>
-          <div><strong>{unlocked ? 'Today’s thoughts are open' : 'Your thoughts unlock together'}</strong><span>{unlocked ? 'A little window into each other’s day.' : 'Once you’ve both reflected, you can read each other’s thoughts.'}</span></div>
+          <div><strong>{unlocked ? 'Today’s thoughts are available' : 'Shared when both reflections are saved'}</strong><span>{unlocked ? 'You can now view today’s reflections.' : 'Add your reflection to unlock this section.'}</span></div>
           <span className="lock-status">{unlocked ? 'OPEN' : 'LOCKED'}</span>
         </div>
         {ownReflection && <div className="saved-snippet"><span className="saved-label">YOUR REFLECTION</span><p>“{ownReflection.text}”</p></div>}
@@ -251,7 +250,7 @@ function Home(props: {
       </section>
 
       <section className="panel progress-panel">
-        <div className="panel-heading"><div><span className="eyebrow">A GENTLE RHYTHM</span><h3>This week, together</h3></div><span className="progress-spark">✳</span></div>
+        <div className="panel-heading"><div><span className="eyebrow">WEEKLY READING</span><h3>Reading progress</h3></div><span className="progress-spark">✳</span></div>
         <p className="panel-description">When you’ve both finished the reading, the week’s thoughts open.</p>
         <div className="weekly-checklist">
           <label className="weekly-person">
@@ -267,16 +266,16 @@ function Home(props: {
         </div>
         <div className={`weekly-unlock ${weeklyUnlocked ? 'is-unlocked' : ''}`}>
           <span>{weeklyUnlocked ? '✧' : '⌑'}</span>
-          <strong>{weeklyUnlocked ? 'This week’s thoughts are open' : 'This week’s thoughts unlock together'}</strong>
+          <strong>{weeklyUnlocked ? 'This week’s thoughts are available' : 'Shared when both readings are complete'}</strong>
           <button type="button" className="text-button" onClick={() => onShared('This week')}>{weeklyUnlocked ? 'Read thoughts' : 'See what’s needed'} <span>→</span></button>
         </div>
-        <button className="text-button history-link" onClick={onHistory}>See your weeks together <span>→</span></button>
+        <button className="text-button history-link" onClick={onHistory}>View study history <span>→</span></button>
       </section>
     </div>
     <section className="invitation-strip">
       <div className="invitation-art"><span>✳</span><i>♡</i></div>
-      <div className="invitation-copy"><span className="eyebrow">A SPACE FOR BOTH OF YOU</span><h3>What’s on your heart?</h3><p>Share a question, a hope, or a verse that stayed with you.</p></div>
-      <button className="button-outline" onClick={onJournal}>Leave a thought <span>→</span></button>
+      <div className="invitation-copy"><span className="eyebrow">DAILY JOURNAL</span><h3>Write a reflection</h3><p>Add a scripture, question, or insight from today’s study.</p></div>
+      <button className="button-outline" onClick={onJournal}>Write reflection <span>→</span></button>
     </section>
   </div>
 }
@@ -292,11 +291,11 @@ function Journal(props: {
   const { week, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onCancel } = props
   const referenceSuggestions = getWeekReferenceSuggestions(week)
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>Make room for a thought.</h2><p>No perfect words needed. Just begin where you are.</p></div>
+    <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>Add a reflection</h2><p>Write what you learned, a question, or a scripture reference.</p></div>
     <form className="journal-form panel" onSubmit={onSave}>
-      <label className="field-label" htmlFor="reflection">What’s staying with you?</label>
-      <textarea id="reflection" value={entryText} onChange={(event) => setEntryText(event.target.value)} placeholder="A verse, a question, a feeling, a moment…" rows={6} maxLength={1000} autoFocus />
-      <div className="form-meta"><span>Your words are just for you until you both share today.</span><span>{entryText.length} / 1,000</span></div>
+      <label className="field-label" htmlFor="reflection">Reflection</label>
+      <textarea id="reflection" value={entryText} onChange={(event) => setEntryText(event.target.value)} placeholder="What did you learn or notice?" rows={6} maxLength={1000} autoFocus />
+      <div className="form-meta"><span>Daily reflections become shared when both entries are saved.</span><span>{entryText.length} / 1,000</span></div>
       <div className="reference-field">
         <label className="field-label" htmlFor="reference">Scripture references <span>OPTIONAL</span></label>
         <div className="reference-input-row"><span className="reference-icon">⌕</span><input id="reference" value={referenceInput} onChange={(event) => setReferenceInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onAddReference() } }} placeholder="Add a scripture reference" /><button type="button" className="add-reference" onClick={onAddReference} disabled={!referenceInput.trim()}>Add</button></div>
@@ -305,7 +304,7 @@ function Journal(props: {
       </div>
       <div className="journal-footer"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="button-primary" disabled={entryText.length > 1000}>Save reflection <span>→</span></button></div>
     </form>
-    <div className="privacy-note"><span>⌑</span><p>Your journal is a gentle space. Daily thoughts open when you’ve both shared; weekly thoughts open when you’ve both finished the reading.</p></div>
+    <div className="privacy-note"><span>⌑</span><p>Daily reflections open when both partners have shared. Weekly reflections open after both readings are marked complete.</p></div>
   </div>
 }
 
@@ -318,7 +317,7 @@ function Shared(props: {
   const secondStatus = isWeeklyView ? partnerWeekComplete : partnerDone
   const gateName = isWeeklyView ? 'weekly reading' : 'a thought today'
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">A SHARED SPACE <i>·</i> {getTodayLabels().long.toUpperCase()}</span><h2>Thoughts, held together.</h2><p>One small window into each other’s inner world.</p></div>
+    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> {getTodayLabels().long.toUpperCase()}</span><h2>Shared reflections</h2><p>Read the reflections you and your partner have saved.</p></div>
     <div className="day-tabs" aria-label="Choose a day or week">
       {(['Today', 'Yesterday', 'This week'] as const).map((period) => <button key={period} aria-pressed={selectedDay === period} className={selectedDay === period ? 'selected' : ''} onClick={() => setSelectedDay(period)}>{period}<span>{period === 'Yesterday' || (selectedDay === period && unlocked) ? 'OPEN' : '⌑'}</span></button>)}
     </div>
@@ -327,11 +326,11 @@ function Shared(props: {
         <div className="thought-header"><span className={`avatar small-avatar ${thought.author === 'You' ? 'you-avatar' : 'jordan-avatar'}`}>{thought.author === 'You' ? 'Y' : 'J'}</span><strong>{thought.author === 'You' ? 'You' : 'Jordan'}</strong><span className="thought-time">{thought.day === 'Today' ? 'TODAY' : thought.day.toUpperCase()}</span></div>
         <p className="thought-text">{thought.text}</p>
         {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
-      </article>) : <div className="empty-thoughts"><span>✳</span><h3>A quiet day, and that’s okay.</h3><p>No thoughts from this day yet. You can always add one when you’re ready.</p></div>}
-      <div className="shared-footer"><span>Held with care, by both of you <b>♡</b></span><button className="text-button" onClick={onHistory}>Visit your history <span>→</span></button></div>
+      </article>) : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>Add a reflection to begin this entry.</p></div>}
+      <div className="shared-footer"><span>Shared by you and Jordan <b>♡</b></span><button className="text-button" onClick={onHistory}>View history <span>→</span></button></div>
     </div> : <div className="locked-card panel">
       <div className="lock-illustration"><span className="lock-orbit orbit-one" /><span className="lock-orbit orbit-two" /><span className="lock-symbol">⌑</span><span className="lock-flower">✳</span></div>
-      <span className="eyebrow">A MOMENT HELD FOR BOTH OF YOU</span><h3>Almost there, together.</h3><p>This space opens once you’ve both completed {gateName}. There’s no rush — the moment will be here when you’re ready.</p>
+      <span className="eyebrow">SHARING STATUS</span><h3>One step remaining</h3><p>This section opens after both partners complete {gateName}.</p>
       <div className="unlock-checklist"><div><span className={firstStatus ? 'complete' : ''}>{firstStatus ? '✓' : '·'}</span><span>{isWeeklyView ? 'You finished the reading' : 'You’ve shared today'}</span><b>{firstStatus ? 'DONE' : 'WAITING'}</b></div><div><span className={secondStatus ? 'complete' : ''}>{secondStatus ? '✓' : '·'}</span><span>{isWeeklyView ? 'Jordan finished the reading' : 'Jordan has shared today'}</span><b>{secondStatus ? 'DONE' : 'WAITING'}</b></div></div>
       {!isWeeklyView && !yourDone && <button className="button-primary" onClick={onJournal}>Add your thought <span>→</span></button>}
       {selectedDay !== 'Yesterday' && <button className="text-button" onClick={() => setSelectedDay('Yesterday')}>Read thoughts from yesterday <span>→</span></button>}
@@ -342,9 +341,9 @@ function Shared(props: {
 function History({ thoughts, weeks: historyWeeks, currentWeekIndex, weeklyCompletions, onOpenWeek }: { thoughts: Thought[]; weeks: ReadingWeek[]; currentWeekIndex: number; weeklyCompletions: Record<string, { you: boolean; partner: boolean }>; onOpenWeek: (index: number) => void }) {
   const entries = thoughts.length
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">YOUR STORY SO FAR</span><h2>Look how far you’ve come.</h2><p>Each little moment adds up to something meaningful.</p></div>
-    <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">A PRACTICE IN PROGRESS</span><h3>Growing side by side</h3><p>{entries} reflections in your journals. Every one counts.</p></div><div className="history-total"><strong>{entries}</strong><span>thoughts</span></div></section>
-    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Your weeks together</h3></div><span className="history-years">2025–2026</span></div>
+    <div className="subpage-intro"><span className="eyebrow">JOURNAL HISTORY</span><h2>Your study history</h2><p>Review past reflections and scripture study.</p></div>
+    <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">STUDY RECORD</span><h3>Study activity</h3><p>{entries} reflections saved.</p></div><div className="history-total"><strong>{entries}</strong><span>reflections</span></div></section>
+    <div className="history-section-heading"><div><span className="eyebrow">COME TOGETHER</span><h3>Weekly study</h3></div><span className="history-years">2025–2027</span></div>
     <div className="history-list">{historyWeeks.slice().reverse().map((week) => {
       const index = historyWeeks.findIndex((item) => item.id === week.id)
       const completion = weeklyCompletions[week.id] ?? { you: false, partner: false }
@@ -355,7 +354,7 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, weeklyComple
         <span className="history-arrow">→</span>
       </button>
     })}</div>
-    <div className="history-footer">Your story is still unfolding. <span>♡</span></div>
+    <div className="history-footer">End of journal history <span>♡</span></div>
   </div>
 }
 

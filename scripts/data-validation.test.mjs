@@ -15,6 +15,7 @@ test('canon and approved curriculum schedules are complete and valid', () => {
   assert.deepEqual(validateCurricula(canon, curricula), [
     { year: 2025, weeks: 52 },
     { year: 2026, weeks: 52 },
+    { year: 2027, weeks: 52 },
   ])
 })
 
