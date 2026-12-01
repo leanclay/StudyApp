@@ -96,6 +96,12 @@ export async function leaveCouple() {
   if (error) throw error
 }
 
+export async function joinCouple(inviteCode: string) {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { error } = await supabase.rpc('join_couple', { invite_code_input: inviteCode })
+  if (error) throw error
+}
+
 export async function deleteMyAccount() {
   if (!supabase) throw new Error('Supabase is not configured')
   const { error } = await supabase.rpc('delete_my_account')

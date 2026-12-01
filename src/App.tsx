@@ -190,6 +190,12 @@ function App() {
         table: 'weekly_progress',
         filter: `couple_id=eq.${couple.id}`,
       }, () => { void refresh() })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'couple_members',
+        filter: `couple_id=eq.${couple.id}`,
+      }, () => { setCoupleRefresh((value) => value + 1) })
       .subscribe((status) => {
         if (!active) return
         if (status === 'SUBSCRIBED') setSyncStatus('synced')

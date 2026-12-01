@@ -1,7 +1,7 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { ReadingWeek } from '../data/curriculum'
-import { deleteMyAccount, leaveCouple, mergeStudyBackup, removePartner, type CoupleInfo, type Reflection, type StudyBackupReflection, type WeeklyCompletion } from '../lib/coupleSync'
+import { deleteMyAccount, joinCouple, leaveCouple, mergeStudyBackup, removePartner, type CoupleInfo, type Reflection, type StudyBackupReflection, type WeeklyCompletion } from '../lib/coupleSync'
 import { DestructiveConfirmation } from './DestructiveConfirmation'
 
 type Props = {
@@ -123,10 +123,12 @@ function parseStudyBackup(value: unknown, user: User, weeks: ReadingWeek[]): Par
 }
 
 export function AccountSettings({ user, couple, reflections, weeks, weeklyCompletions, onStudyDataImported, onSignOut, onSpaceChanged, onAccountDeleted }: Props) {
-  const [busyAction, setBusyAction] = useState<Action | null>(null)
+  const [busyAction, setBusyAction] = useState<Action | 'join-space' | null>(null)
   const [message, setMessage] = useState('')
   const [exportMessage, setExportMessage] = useState('')
   const [importMessage, setImportMessage] = useState('')
+  const [joinCode, setJoinCode] = useState('')
+  const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null)
   const [pendingImport, setPendingImport] = useState<ImportPreview | null>(null)
   const [importing, setImporting] = useState(false)
   const [pendingAction, setPendingAction] = useState<Action | null>(null)
@@ -150,6 +152,30 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to complete that action.')
       setPendingAction(null)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  function reviewJoinSpace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busyAction) return
+    setMessage('')
+    setPendingJoinCode(joinCode.trim().toUpperCase())
+  }
+
+  async function joinPartnerSpace() {
+    if (!pendingJoinCode || busyAction) return
+    setBusyAction('join-space')
+    setMessage('')
+    try {
+      await joinCouple(pendingJoinCode)
+      setPendingJoinCode(null)
+      setJoinCode('')
+      onSpaceChanged('You joined your partner’s shared space. Your reflections and completed weeks came with you.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to join that shared space.')
+      setPendingJoinCode(null)
     } finally {
       setBusyAction(null)
     }
@@ -289,6 +315,15 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
         </button>
       </div>
     </section>
+    {!couple.hasPartner && <section className="panel account-settings-panel">
+      <span className="eyebrow">JOIN A SHARED SPACE</span>
+      <h3>Already made separate spaces?</h3>
+      <p>Enter your partner’s code to join their space. Your reflections and completed weeks will move with you, and your old solo space will be removed. Their space must have room for one more person.</p>
+      <form className="account-form" onSubmit={reviewJoinSpace}>
+        <label>Partner’s share code<input value={joinCode} onChange={(event) => setJoinCode(event.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={8} maxLength={8} /></label>
+        <button className="button-outline" disabled={busyAction !== null}>{busyAction === 'join-space' ? 'Joining…' : 'Review and join'}</button>
+      </form>
+    </section>}
     <section className="panel account-settings-panel">
       <span className="eyebrow">YOUR DATA</span>
       <h3>Export study data</h3>
@@ -333,6 +368,16 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
       busyLabel={busyAction === 'delete-account' ? 'Deleting…' : busyAction === 'remove-partner' ? 'Removing…' : 'Leaving…'}
       onCancel={() => setPendingAction(null)}
       onConfirm={() => { if (pendingAction) void runAction(pendingAction) }}
+    />}
+    {pendingJoinCode && <DestructiveConfirmation
+      title={`Join the space for code ${pendingJoinCode}?`}
+      description="Your reflections and completed weeks will move to your partner’s space. Your current solo space will be removed; your partner’s data will stay as it is."
+      finalMessage="This will move your saved work to the space for this code. Only continue if this is the code your partner gave you."
+      confirmLabel="Join shared space"
+      busy={busyAction === 'join-space'}
+      busyLabel="Joining…"
+      onCancel={() => setPendingJoinCode(null)}
+      onConfirm={() => void joinPartnerSpace()}
     />}
   </div>
 }

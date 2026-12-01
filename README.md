@@ -17,9 +17,10 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 2. In the Supabase SQL Editor, run [`supabase/migrations/20261129000100_create_couple_sync.sql`](./supabase/migrations/20261129000100_create_couple_sync.sql).
 3. Run [`supabase/migrations/20261129000200_account_and_partner_controls.sql`](./supabase/migrations/20261129000200_account_and_partner_controls.sql) in the SQL Editor.
 4. Run [`supabase/migrations/20261129000300_short_invite_codes.sql`](./supabase/migrations/20261129000300_short_invite_codes.sql) to switch to eight-character share codes. This rotates existing codes, so share the updated code with anyone who has not joined yet.
-5. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
-6. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
-7. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
+5. Run [`supabase/migrations/20261130000100_join_existing_solo_space.sql`](./supabase/migrations/20261130000100_join_existing_solo_space.sql) to let someone with an existing solo space join their partner's space while keeping their own reflections and progress.
+6. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
+7. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
+8. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
 
 The invite code stays visible on Home until a second member joins. The Account screen lets either member remove the other or leave the shared space; the affected member's reflections and weekly progress are deleted, and the remaining member gets a new invite code. Account deletion removes that person's account and data while preserving the other member's account and data.
 
