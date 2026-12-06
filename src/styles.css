@@ -180,6 +180,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .account-settings-panel h3 { margin: 9px 0 7px; color: #344039; font: 500 20px 'Playfair Display', serif; }
 .account-settings-panel > p { margin: 0 0 17px; color: #858b81; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .account-settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.reading-reminder-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 15px 0; color: #4c594e; font-size: 11px; font-weight: 600; }
+.reading-reminder-controls input { min-height: 40px; padding: 0 10px; border: 1px solid #e9e6de; border-radius: 3px 10px 3px 10px; background: #fdfcf8; color: var(--ink); font: inherit; }
 .account-data-import { margin-top: 21px; padding-top: 17px; border-top: 1px solid #eeece5; }
 .account-data-import h4 { margin: 0 0 6px; color: #4b584b; font: 500 16px 'Playfair Display', serif; }
 .account-data-import > p { margin: 0 0 13px; color: #858b81; font-size: 10px; line-height: 1.55; }
@@ -549,6 +551,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .account-settings-panel > p { margin-bottom: 18px; font-size: 15px; line-height: 1.55; }
   .account-settings-actions { flex-direction: column; align-items: stretch; gap: 10px; }
   .account-settings-actions button, .account-settings-panel > .button-outline, .account-settings-panel > .button-danger, .account-data-import > .button-outline { width: 100%; min-height: 50px; font-size: 15px; }
+  .reading-reminder-controls { margin: 18px 0; font-size: 15px; }
+  .reading-reminder-controls input { min-height: 48px; font-size: 16px; }
   .account-data-import { margin-top: 22px; padding-top: 18px; }
   .account-data-import h4 { font-size: 20px; }
   .account-data-import > p { font-size: 14px; line-height: 1.55; }

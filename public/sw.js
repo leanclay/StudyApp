@@ -75,3 +75,32 @@ self.addEventListener('fetch', (event) => {
     return response
   })())
 })
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return
+  const payload = event.data.json()
+  const notification = self.registration.showNotification(payload.title, {
+    body: payload.body,
+    icon: new URL('icons/icon-192.png', APP_ROOT).href,
+    badge: new URL('icons/icon-192.png', APP_ROOT).href,
+    tag: payload.tag || 'bound-daily-reading',
+    data: { url: payload.url || APP_SHELL_URL },
+  })
+  event.waitUntil(notification)
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const targetUrl = new URL(event.notification.data?.url || APP_SHELL_URL, APP_ROOT).href
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const client of windows) {
+      if (client.url.startsWith(APP_ROOT.href) && 'focus' in client) {
+        await client.navigate(targetUrl)
+        await client.focus()
+        return
+      }
+    }
+    await self.clients.openWindow(targetUrl)
+  })())
+})

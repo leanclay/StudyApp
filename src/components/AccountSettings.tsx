@@ -1,7 +1,8 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { ReadingWeek } from '../data/curriculum'
 import { deleteMyAccount, joinCouple, leaveCouple, mergeStudyBackup, removePartner, type CoupleInfo, type Reflection, type StudyBackupReflection, type WeeklyCompletion } from '../lib/coupleSync'
+import { disablePushReminder, enablePushReminder, loadPushReminderSettings, updatePushReminderTime, type PushReminderSettings } from '../lib/pushReminders'
 import { DestructiveConfirmation } from './DestructiveConfirmation'
 
 type Props = {
@@ -132,7 +133,56 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
   const [pendingImport, setPendingImport] = useState<ImportPreview | null>(null)
   const [importing, setImporting] = useState(false)
   const [pendingAction, setPendingAction] = useState<Action | null>(null)
+  const [reminderSettings, setReminderSettings] = useState<PushReminderSettings>({
+    supported: false,
+    enabled: false,
+    time: '19:00',
+    permission: 'unsupported',
+  })
+  const [reminderTimeDraft, setReminderTimeDraft] = useState('19:00')
+  const [reminderBusy, setReminderBusy] = useState(false)
+  const [reminderMessage, setReminderMessage] = useState('')
   const importInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let active = true
+    loadPushReminderSettings(user.id).then((settings) => {
+      if (!active) return
+      setReminderSettings(settings)
+      setReminderTimeDraft(settings.time)
+    }).catch((error: unknown) => {
+      if (active) {
+        setReminderSettings((current) => ({ ...current, supported: true }))
+        setReminderMessage(error instanceof Error ? error.message : 'Unable to load reminder settings.')
+      }
+    })
+    return () => { active = false }
+  }, [user.id, couple.id])
+
+  async function runReminderAction(action: 'enable' | 'disable' | 'save-time') {
+    if (reminderBusy) return
+    setReminderBusy(true)
+    setReminderMessage('')
+    try {
+      if (action === 'enable') {
+        await enablePushReminder(user.id, couple.id, reminderTimeDraft)
+        setReminderSettings((current) => ({ ...current, enabled: true, time: reminderTimeDraft, permission: 'granted' }))
+        setReminderMessage('Daily reading reminders are on for this device.')
+      } else if (action === 'disable') {
+        await disablePushReminder(user.id)
+        setReminderSettings((current) => ({ ...current, enabled: false }))
+        setReminderMessage('Reading reminders are off for this device.')
+      } else {
+        await updatePushReminderTime(user.id, reminderTimeDraft)
+        setReminderSettings((current) => ({ ...current, time: reminderTimeDraft }))
+        setReminderMessage('Reminder time saved.')
+      }
+    } catch (error) {
+      setReminderMessage(error instanceof Error ? error.message : 'Unable to update reminder settings.')
+    } finally {
+      setReminderBusy(false)
+    }
+  }
 
   async function runAction(action: Action) {
     if (busyAction) return
@@ -314,6 +364,39 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
           {busyAction === 'leave-space' ? 'Leaving…' : 'Leave shared space'}
         </button>
       </div>
+    </section>
+    <section className="panel account-settings-panel">
+      <span className="eyebrow">READING REMINDERS</span>
+      <h3>Make time for Come, Follow Me</h3>
+      {reminderSettings.supported ? <>
+        <p>Get one notification each day at your chosen local time until you mark this week’s reading complete. Reminders are for this Android device only.</p>
+        <div className="reading-reminder-controls">
+          <label htmlFor="reading-reminder-time">Daily reminder time</label>
+          <input
+            id="reading-reminder-time"
+            type="time"
+            value={reminderTimeDraft}
+            onChange={(event) => setReminderTimeDraft(event.target.value)}
+            disabled={reminderBusy}
+          />
+        </div>
+        <div className="account-settings-actions">
+          {reminderSettings.enabled
+            ? <>
+              <button className="button-outline" onClick={() => void runReminderAction('disable')} disabled={reminderBusy}>
+                {reminderBusy ? 'Updating…' : 'Turn reminders off'}
+              </button>
+              {reminderTimeDraft !== reminderSettings.time && <button className="button-primary" onClick={() => void runReminderAction('save-time')} disabled={reminderBusy}>
+                Save reminder time
+              </button>}
+            </>
+            : <button className="button-primary" onClick={() => void runReminderAction('enable')} disabled={reminderBusy}>
+              {reminderBusy ? 'Turning on…' : 'Turn on daily reminders'}
+            </button>}
+        </div>
+        {reminderSettings.permission === 'denied' && <p className="account-message">Notifications are blocked by Android. Allow Bound notifications in Android app settings before turning reminders on.</p>}
+      </> : <p>Daily push reminders are available in the installed Bound app on Android. Open Bound from your Android Home Screen to set them up.</p>}
+      {reminderMessage && <p className="account-message" role="status">{reminderMessage}</p>}
     </section>
     {!couple.hasPartner && <section className="panel account-settings-panel">
       <span className="eyebrow">JOIN A SHARED SPACE</span>

@@ -22,6 +22,20 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 7. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
 8. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
 
+## Android reading reminders
+
+Daily reading reminders use Android push notifications from the installed Bound app. Each device can enable reminders and choose a local time in **Account**. Bound sends one reminder per day until that person marks the current week's reading complete.
+
+Before applying `supabase/migrations/20261205000100_daily_push_reminders.sql`:
+
+1. Generate a VAPID key pair and keep its private key in a secure place. The matching public key must be set in `src/lib/pushReminders.ts`.
+2. Deploy `supabase/functions/send-reading-reminders` to the same Supabase project.
+3. Set the Edge Function secrets `VAPID_PRIVATE_JWK` (the private P-256 JWK) and `VAPID_SUBJECT` (a contact such as `mailto:you@example.com`). Keep the private key out of the browser and repository.
+4. In **Database → Vault**, create secrets named `bound_project_url` (the project URL, without a trailing slash) and `bound_service_role_key` (the project's legacy `service_role` API key). The migration schedules the Edge Function once per minute using these encrypted Vault values.
+5. Run the migration in the Supabase SQL Editor. It enables the reminder table, permissions, and scheduled job.
+
+The app's public VAPID key is in `src/lib/pushReminders.ts`. If that public key is ever rotated, update it there and rebuild the app with its matching private key.
+
 The invite code stays visible on Home until a second member joins. The Account screen lets either member remove the other or leave the shared space; the affected member's reflections and weekly progress are deleted, and the remaining member gets a new invite code. Account deletion removes that person's account and data while preserving the other member's account and data.
 
 Only the Supabase publishable key belongs in the browser app. Never use a `service_role` key here. Existing local demo data stays in that browser and is not uploaded to the shared account.
