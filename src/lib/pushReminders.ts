@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 
-const VAPID_PUBLIC_KEY = 'BCc6WLRIAjgogIqU-SK-qziuo3a-irkLgTIe29Hl-y2f9bL0LSr8GaU3sahCQawa1y3FthQoUi56K8FStONaXIE'
+const VAPID_PUBLIC_KEY = 'BDEUhiUOneDS9JFGSjy0G1sqdNBb1ODbA10fuN0L6nqqV0z46oHo1uXtw5Xz0OLGpsshqoEyPHwHCYJmlokibqQ'
 
 export type PushReminderSettings = {
   supported: boolean

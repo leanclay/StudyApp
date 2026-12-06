@@ -69,7 +69,7 @@ after update of couple_id or delete on public.couple_members
 for each row execute function public.sync_push_reminders_with_membership();
 
 alter table public.push_reminders enable row level security;
-grant select, insert, update, delete on public.push_reminders to authenticated;
+grant select, insert, update, delete on public.push_reminders to authenticated, service_role;
 
 create policy "Members can view their own push reminders"
 on public.push_reminders for select to authenticated
@@ -205,9 +205,9 @@ begin
   ) or not exists (
     select 1
     from vault.decrypted_secrets
-    where name = 'bound_service_role_key'
+    where name = 'bound_reminder_cron_secret'
   ) then
-    raise exception 'Before applying this migration, add Vault secrets named bound_project_url and bound_service_role_key as described in README.md';
+    raise exception 'Before applying this migration, add Vault secrets named bound_project_url and bound_reminder_cron_secret as described in README.md';
   end if;
 
   perform cron.unschedule(job.jobid)
@@ -226,15 +226,10 @@ begin
         ) || '/functions/v1/send-reading-reminders',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
-          'apikey', (
+          'x-reminder-cron-secret', (
             select decrypted_secret
             from vault.decrypted_secrets
-            where name = 'bound_service_role_key'
-          ),
-          'Authorization', 'Bearer ' || (
-            select decrypted_secret
-            from vault.decrypted_secrets
-            where name = 'bound_service_role_key'
+            where name = 'bound_reminder_cron_secret'
           )
         ),
         body := '{}'::jsonb

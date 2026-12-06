@@ -25,7 +25,7 @@ type ReminderRow = {
 const weeks = readingWeeks as ReadingWeek[]
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-reminder-cron-secret',
 }
 
 Deno.serve(async (request) => {
@@ -36,11 +36,12 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const vapidPrivateJwk = Deno.env.get('VAPID_PRIVATE_JWK')
   const vapidSubject = Deno.env.get('VAPID_SUBJECT')
-  if (!supabaseUrl || !serviceRoleKey || !vapidPrivateJwk || !vapidSubject) {
+  const reminderCronSecret = Deno.env.get('REMINDER_CRON_SECRET')
+  if (!supabaseUrl || !serviceRoleKey || !vapidPrivateJwk || !vapidSubject || !reminderCronSecret) {
     console.error('Reminder sender is missing required server configuration.')
     return Response.json({ error: 'Reminder sender is not configured.' }, { status: 500, headers: corsHeaders })
   }
-  if (request.headers.get('apikey') !== serviceRoleKey) {
+  if (request.headers.get('x-reminder-cron-secret') !== reminderCronSecret) {
     return Response.json({ error: 'Unauthorized.' }, { status: 401, headers: corsHeaders })
   }
 
