@@ -11,6 +11,12 @@ export type Reflection = {
   weekId: string
 }
 
+export type LockedReflectionDay = {
+  weekId: string
+  sharedDay: string
+  day: string
+}
+
 export type WeeklyCompletion = { you: boolean; partner: boolean }
 
 export type StudyBackupReflection = {
@@ -113,7 +119,7 @@ export async function deleteMyAccount() {
 
 export async function loadCoupleData(coupleId: string, userId: string, partnerName: string) {
   if (!supabase) throw new Error('Supabase is not configured')
-  const [reflectionsResult, progressResult] = await Promise.all([
+  const [reflectionsResult, progressResult, lockedDaysResult] = await Promise.all([
     supabase
       .from('reflections')
       .select('id, user_id, body, scripture_references, week_id, shared_day, created_at')
@@ -123,9 +129,11 @@ export async function loadCoupleData(coupleId: string, userId: string, partnerNa
       .from('weekly_progress')
       .select('user_id, week_id, completed')
       .eq('couple_id', coupleId),
+    supabase.rpc('get_locked_reflection_days'),
   ])
   if (reflectionsResult.error) throw reflectionsResult.error
   if (progressResult.error) throw progressResult.error
+  if (lockedDaysResult.error) throw lockedDaysResult.error
 
   const reflections: Reflection[] = reflectionsResult.data.map((row) => ({
     id: row.id,
@@ -150,7 +158,13 @@ export async function loadCoupleData(coupleId: string, userId: string, partnerNa
     unlocks[weekId] = completion.you
   }
 
-  return { reflections, completions, unlocks }
+  const lockedReflectionDays: LockedReflectionDay[] = lockedDaysResult.data.map((row: { week_id: string; shared_day: string }) => ({
+    weekId: row.week_id,
+    sharedDay: row.shared_day,
+    day: dayLabel(row.shared_day),
+  }))
+
+  return { reflections, completions, unlocks, lockedReflectionDays }
 }
 
 export async function saveReflection(

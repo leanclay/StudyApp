@@ -20,9 +20,10 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 5. Run [`supabase/migrations/20261130000100_join_existing_solo_space.sql`](./supabase/migrations/20261130000100_join_existing_solo_space.sql) to let someone with an existing solo space join their partner's space while keeping their own reflections and progress.
 6. Run [`supabase/migrations/20261207000100_reflections_shared_per_day.sql`](./supabase/migrations/20261207000100_reflections_shared_per_day.sql) so your own reflections are always visible and a partner's entries are shared day by day.
 7. Run [`supabase/migrations/20261207000200_weekly_reflection_unlock.sql`](./supabase/migrations/20261207000200_weekly_reflection_unlock.sql) so each person's weekly reading confirmation reveals all reflections for that week to their account.
-8. In Authentication settings, turn off email confirmation for this prototype. Set the Site URL and allowed redirect URLs to your app's URL so password recovery links return to Bound. Supabase's built-in email service is rate-limited; configure custom SMTP for reliable production password-reset delivery.
-9. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
-10. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
+8. Run [`supabase/migrations/20261207000300_locked_reflection_days.sql`](./supabase/migrations/20261207000300_locked_reflection_days.sql) so Shared can show which partner reflections are locked without exposing their contents.
+9. In Authentication settings, turn off email confirmation for this prototype. Set the Site URL and allowed redirect URLs to your app's URL so password recovery links return to Bound. Supabase's built-in email service is rate-limited; configure custom SMTP for reliable production password-reset delivery.
+10. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
+11. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
 
 ## Android reading reminders
 

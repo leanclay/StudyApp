@@ -238,6 +238,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .thought-refs { display: flex; flex-wrap: wrap; gap: 7px; }
 .thought-refs span { padding: 6px 9px; color: #798574; background: #f5f3ed; border-radius: 20px; font-size: 8px; }
 .own-thought .thought-refs span { background: #e5e9dd; }
+.locked-reflection-card { border-style: dashed; background: #faf8f2; }
+.locked-reflection-card.is-expanded { border-style: solid; background: #f7f4ec; }
+.locked-reflection-trigger { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.locked-reflection-trigger .thought-header { flex-wrap: wrap; }
+.reflection-lock-label { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 10px; background: #eee8db; color: #8a795e; font-size: 8px; font-weight: 600; letter-spacing: .08em; }
+.locked-card-chevron { flex: 0 0 auto; margin-left: 6px; color: #8a795e; }
+.locked-reflection-message { margin: 12px 0 0; color: #777d71; font-size: 12px; line-height: 1.55; }
 .shared-access-note { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e5dac0; border-radius: 3px 13px 3px 13px; background: #f5f0e3; color: #62685c; }
 .shared-access-note > span { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eee2c4; color: #8d704b; font-size: 13px; font-weight: 600; }
 .shared-access-note strong { display: block; margin: 1px 0 4px; color: #435045; font-size: 12px; }
@@ -495,6 +502,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .thought-text { margin: 15px 0; font-size: 17px; line-height: 1.65; }
   .thought-refs { gap: 8px; }
   .thought-refs span { padding: 8px 11px; font-size: 13px; }
+  .reflection-lock-label { padding: 5px 8px; font-size: 11px; }
+  .locked-reflection-message { font-size: 15px; }
   .shared-access-note { gap: 11px; padding: 14px; }
   .shared-access-note strong { font-size: 14px; }
   .shared-access-note p { font-size: 14px; line-height: 1.55; }

@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AccountAccess } from './components/AccountAccess'
 import { AccountSettings } from './components/AccountSettings'
-import { getCoupleInfo, loadCoupleData, saveReflection, saveWeeklyCompletion, updateReflection, type CoupleInfo, type Reflection } from './lib/coupleSync'
+import { getCoupleInfo, loadCoupleData, saveReflection, saveWeeklyCompletion, updateReflection, type CoupleInfo, type LockedReflectionDay, type Reflection } from './lib/coupleSync'
 import { supabase, supabaseConfigIncomplete } from './lib/supabase'
 import { curriculumWeeks, getCurrentWeekIndex, getTodayLabels, getWeekReferenceSuggestions, type ReadingWeek } from './data/curriculum'
 
@@ -55,6 +55,24 @@ function loadPersistedState(currentIndex: number): PersistedState {
     return fallback
   }
 }
+
+function getLocalLockedReflectionDays(thoughts: Thought[], weekId: string): LockedReflectionDay[] {
+  const ownDays = new Set(thoughts
+    .filter((thought) => thought.author === 'You')
+    .map((thought) => thought.sharedDay ?? thought.day))
+  const lockedDays = new Map<string, LockedReflectionDay>()
+
+  for (const thought of thoughts) {
+    if (thought.author === 'You') continue
+    const sharedDay = thought.sharedDay ?? thought.day
+    if (!ownDays.has(sharedDay) && !lockedDays.has(sharedDay)) {
+      lockedDays.set(sharedDay, { weekId, sharedDay, day: thought.day })
+    }
+  }
+
+  return [...lockedDays.values()]
+}
+
 const navItems: { id: Screen; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'journal', label: 'Journal', icon: '✎' },
@@ -89,6 +107,7 @@ function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false)
   const [weeklyCompletions, setWeeklyCompletions] = useState(persistedState.weeklyCompletions)
   const [weeklyUnlocks, setWeeklyUnlocks] = useState(persistedState.weeklyUnlocks)
+  const [lockedReflectionDays, setLockedReflectionDays] = useState<LockedReflectionDay[]>([])
 
   useEffect(() => {
     if (!supabase) return
@@ -170,6 +189,7 @@ function App() {
         setThoughts(data.reflections)
         setWeeklyCompletions(data.completions)
         setWeeklyUnlocks(data.unlocks)
+        setLockedReflectionDays(data.lockedReflectionDays)
       } catch (error) {
         if (!active) return
         setSyncStatus('syncing')
@@ -230,6 +250,9 @@ function App() {
     thought.weekId === week.id
     || (!supabase && !thought.weekId && isCurrentWeek)
   ))
+  const weekLockedReflectionDays = weeklyUnlocked ? [] : supabase
+    ? lockedReflectionDays.filter((day) => day.weekId === week.id)
+    : getLocalLockedReflectionDays(weekThoughts, week.id)
   const ownJournalEntries = thoughts.filter((thought) => (
     (supabase ? thought.userId === user?.id : thought.author === 'You')
     && thought.weekId === week.id
@@ -500,6 +523,7 @@ function App() {
           />}
           {screen === 'shared' && <Shared
             thoughts={weekThoughts}
+            lockedReflectionDays={weekLockedReflectionDays}
             week={week}
             weeklyUnlocked={weeklyUnlocked}
             partnerName={partnerName}
@@ -716,9 +740,9 @@ function Journal(props: {
 }
 
 function Shared(props: {
-  thoughts: Thought[]; week: ReadingWeek; weeklyUnlocked: boolean; partnerName: string; onJournal: () => void; onHistory: () => void
+  thoughts: Thought[]; lockedReflectionDays: LockedReflectionDay[]; week: ReadingWeek; weeklyUnlocked: boolean; partnerName: string; onJournal: () => void; onHistory: () => void
 }) {
-  const { thoughts, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
+  const { thoughts, lockedReflectionDays, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you.</p></div>
     <aside className={`shared-access-note ${weeklyUnlocked ? 'is-unlocked' : ''}`} aria-labelledby="shared-access-title">
@@ -730,20 +754,80 @@ function Shared(props: {
           : 'During the week, you’ll see your partner’s reflections only on days you both wrote. Miss a day? That day’s reflection stays locked until you confirm finishing the week’s reading; then all reflections for the week unlock for you.'}</p>
       </div>
     </aside>
-    <ReflectionList thoughts={thoughts} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
+    <ReflectionList thoughts={thoughts} lockedReflectionDays={lockedReflectionDays} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
     <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>
 }
 
-function ReflectionList({ thoughts, partnerName, emptyMessage }: { thoughts: Thought[]; partnerName: string; emptyMessage: string }) {
+function ReflectionList({ thoughts, lockedReflectionDays = [], partnerName, emptyMessage }: {
+  thoughts: Thought[]
+  lockedReflectionDays?: LockedReflectionDay[]
+  partnerName: string
+  emptyMessage: string
+}) {
   const orderedThoughts = thoughts.slice().sort((left, right) => (
     (left.sharedDay ?? '').localeCompare(right.sharedDay ?? '')
   ))
-  return orderedThoughts.length ? <div className="thought-list">{orderedThoughts.map((thought) => <article className={`thought-card ${thought.author === 'You' ? 'own-thought' : ''}`} key={thought.id}>
-    <div className="thought-header"><span className={`avatar small-avatar ${thought.author === 'You' ? 'you-avatar' : 'jordan-avatar'}`}>{thought.author === 'You' ? 'Y' : partnerName.charAt(0).toUpperCase()}</span><strong>{thought.author}</strong><span className="thought-time">{thought.day === 'Today' ? 'TODAY' : thought.day.toUpperCase()}</span></div>
-    <p className="thought-text">{thought.text}</p>
-    {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
-  </article>)}</div> : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>{emptyMessage}</p></div>
+  const dayOrder = new Map<string, number>()
+  for (const thought of orderedThoughts) {
+    const day = thought.sharedDay ?? thought.day
+    if (!dayOrder.has(day)) dayOrder.set(day, dayOrder.size)
+  }
+  const entries = [
+    ...orderedThoughts.map((thought) => ({
+      kind: 'reflection' as const,
+      day: thought.sharedDay ?? thought.day,
+      thought,
+    })),
+    ...lockedReflectionDays.map((lockedDay) => ({
+      kind: 'locked' as const,
+      day: lockedDay.sharedDay,
+      lockedDay,
+    })),
+  ]
+  const usesDateKeys = entries.some((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.day))
+  entries.sort((left, right) => {
+    if (usesDateKeys) return left.day.localeCompare(right.day)
+    return (dayOrder.get(left.day) ?? Number.MAX_SAFE_INTEGER) - (dayOrder.get(right.day) ?? Number.MAX_SAFE_INTEGER)
+  })
+
+  return entries.length ? <div className="thought-list">{entries.map((entry) => entry.kind === 'reflection'
+    ? <article className={`thought-card ${entry.thought.author === 'You' ? 'own-thought' : ''}`} key={entry.thought.id}>
+      <div className="thought-header"><span className={`avatar small-avatar ${entry.thought.author === 'You' ? 'you-avatar' : 'jordan-avatar'}`}>{entry.thought.author === 'You' ? 'Y' : partnerName.charAt(0).toUpperCase()}</span><strong>{entry.thought.author}</strong><span className="thought-time">{entry.thought.day === 'Today' ? 'TODAY' : entry.thought.day.toUpperCase()}</span></div>
+      <p className="thought-text">{entry.thought.text}</p>
+      {entry.thought.refs.length > 0 && <div className="thought-refs">{entry.thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
+    </article>
+    : <LockedReflectionCard key={`${entry.lockedDay.weekId}-${entry.lockedDay.sharedDay}`} lockedDay={entry.lockedDay} partnerName={partnerName} />
+  )}</div> : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>{emptyMessage}</p></div>
+}
+
+function LockedReflectionCard({ lockedDay, partnerName }: { lockedDay: LockedReflectionDay; partnerName: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const messageId = `unlock-${lockedDay.weekId}-${encodeURIComponent(lockedDay.sharedDay)}`
+
+  return <article className={`thought-card locked-reflection-card ${expanded ? 'is-expanded' : ''}`}>
+    <button
+      type="button"
+      className="locked-reflection-trigger"
+      aria-expanded={expanded}
+      aria-controls={messageId}
+      aria-label={`${partnerName}’s reflection for ${lockedDay.day} is locked. ${expanded ? 'Hide details' : 'Show details'}`}
+      onClick={() => setExpanded((current) => !current)}
+    >
+      <div className="thought-header">
+        <span className="avatar small-avatar jordan-avatar">{partnerName.charAt(0).toUpperCase()}</span>
+        <strong>{partnerName}</strong>
+        <span className="reflection-lock-label">🔒 LOCKED THOUGHT</span>
+        <span className="thought-time">{lockedDay.day === 'Today' ? 'TODAY' : lockedDay.day.toUpperCase()}</span>
+        <span className="locked-card-chevron" aria-hidden="true">{expanded ? '⌃' : '⌄'}</span>
+      </div>
+    </button>
+    <p className="locked-reflection-message" id={messageId} role="status" hidden={!expanded}>
+      {lockedDay.day === 'Today'
+        ? 'Write a reflection today, or finish this week’s reading, to unlock this thought.'
+        : 'Please finish this week’s reading to unlock this thought.'}
+    </p>
+  </article>
 }
 
 type ParticipationFilter = 'all' | 'you' | 'partner' | 'both'
