@@ -147,7 +147,7 @@ export async function loadCoupleData(coupleId: string, userId: string, partnerNa
   }
   const unlocks: Record<string, boolean> = {}
   for (const [weekId, completion] of Object.entries(completions)) {
-    unlocks[weekId] = completion.you && completion.partner
+    unlocks[weekId] = completion.you
   }
 
   return { reflections, completions, unlocks }

@@ -271,7 +271,7 @@ function App() {
       ...current,
       [week.id]: { ...(current[week.id] ?? { you: false, partner: false }), you: next },
     }))
-    setWeeklyUnlocks((current) => ({ ...current, [week.id]: next && partnerWeekComplete }))
+    setWeeklyUnlocks((current) => ({ ...current, [week.id]: next }))
   }
 
   function addReference() {
@@ -484,6 +484,7 @@ function App() {
           />}
           {screen === 'journal' && <Journal
             week={week}
+            weeklyUnlocked={weeklyUnlocked}
             entries={ownJournalEntries}
             editingThoughtId={editingThoughtId}
             entryText={entryText}
@@ -500,6 +501,7 @@ function App() {
           {screen === 'shared' && <Shared
             thoughts={weekThoughts}
             week={week}
+            weeklyUnlocked={weeklyUnlocked}
             partnerName={partnerName}
             onJournal={openJournal}
             onHistory={() => setScreen('history')}
@@ -560,7 +562,7 @@ function Home(props: {
   const { week, inviteCode, onCopyInviteCode, tutorialOpen, onShowTutorial, onDismissTutorial, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked } = props
   const todayLabels = getTodayLabels()
   const attestationCount = Number(yourWeekComplete) + Number(partnerWeekComplete)
-  const attestationSummary = weeklyUnlocked
+  const attestationSummary = yourWeekComplete && partnerWeekComplete
     ? 'You and your partner completed the reading'
     : yourWeekComplete
       ? 'You attested · waiting for your partner'
@@ -585,8 +587,8 @@ function Home(props: {
       <div className="tutorial-steps">
         <article className="tutorial-step"><span>1</span><div><h4>Read</h4><p>Read this week’s Come, Follow Me assignment. Use the arrows to browse other weeks.</p></div></article>
         <article className="tutorial-step"><span>2</span><div><h4>Write</h4><p>Save a thought, question, or scripture reference in Journal.</p></div></article>
-        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>Read each other’s reflections in Shared once both have contributed.</p></div></article>
-        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>Confirm when you finish the week. Both confirmations unlock weekly reflections.</p></div></article>
+        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>During the week, read each other’s reflections on days you both wrote.</p></div></article>
+        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>When you confirm finishing the week’s reading, all reflections for that week become visible to you.</p></div></article>
       </div>
       <div className="tutorial-footer">
         <button type="button" className="button-primary tutorial-dismiss" onClick={onDismissTutorial}>Got it, start studying <span>→</span></button>
@@ -657,9 +659,9 @@ function Home(props: {
         </div>
         {weeklyUnlocked ? <div className="attestation-achievement" role="status">
           <span className="achievement-star" aria-hidden="true">✧</span>
-          <div><strong>Shared reading milestone reached!</strong><p>You both completed this week’s reading. Keep building your shared study together.</p></div>
-          <button type="button" className="button-outline" onClick={onShared}>Review this week’s reflections <span>→</span></button>
-        </div> : <p className="attestation-hint">Your reflections are always available to you. You can see your partner’s entries for a day when you both wrote.</p>}
+          <div><strong>Your weekly reflections are unlocked!</strong><p>You confirmed completing this week’s reading. You can now see every reflection from the week.</p></div>
+          <button type="button" className="button-outline" onClick={onShared}>Review all weekly reflections <span>→</span></button>
+        </div> : <p className="attestation-hint">Your reflections are always available to you. Before you confirm the reading, your partner’s entries appear only on days you both wrote.</p>}
       </div>
     </details>
     {!tutorialOpen && <button type="button" className="tutorial-trigger" onClick={onShowTutorial}>How Bound works <span>→</span></button>}
@@ -679,10 +681,10 @@ function PersonStatus({ name, subtitle, done, partner = false }: { name: string;
 }
 
 function Journal(props: {
-  week: ReadingWeek; entries: Thought[]; editingThoughtId: string | null; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
+  week: ReadingWeek; weeklyUnlocked: boolean; entries: Thought[]; editingThoughtId: string | null; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
   references: string[]; setReferences: (values: string[]) => void; onAddReference: () => void; onSave: (event: FormEvent<HTMLFormElement>) => void; onEdit: (thought: Thought) => void; onCancel: () => void
 }) {
-  const { week, entries, editingThoughtId, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onEdit, onCancel } = props
+  const { week, weeklyUnlocked, entries, editingThoughtId, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onEdit, onCancel } = props
   const referenceSuggestions = getWeekReferenceSuggestions(week)
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>{editingThoughtId ? 'Edit a reflection' : 'Add a reflection'}</h2><p>{editingThoughtId ? 'Update this entry; your other reflections will stay separate.' : 'Write what you learned, a question, or a scripture reference.'}</p></div>
@@ -700,7 +702,7 @@ function Journal(props: {
     <form className="journal-form panel" onSubmit={onSave}>
       <label className="field-label" htmlFor="reflection">Reflection</label>
       <textarea id="reflection" value={entryText} onChange={(event) => setEntryText(event.target.value)} placeholder="What did you learn or notice?" rows={6} maxLength={1000} autoFocus />
-      <div className="form-meta"><span>Daily reflections become shared when both entries are saved.</span><span>{entryText.length} / 1,000</span></div>
+      <div className="form-meta"><span>{weeklyUnlocked ? 'Your weekly confirmation makes every reflection for this week visible to you.' : 'Daily reflections are shared when you both write that day. Your weekly confirmation reveals every reflection for the week to you.'}</span><span>{entryText.length} / 1,000</span></div>
       <div className="reference-field">
         <label className="field-label" htmlFor="reference">Scripture references <span>OPTIONAL</span></label>
         <div className="reference-input-row"><span className="reference-icon">⌕</span><input id="reference" value={referenceInput} onChange={(event) => setReferenceInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onAddReference() } }} placeholder="Add a scripture reference" /><button type="button" className="add-reference" onClick={onAddReference} disabled={!referenceInput.trim()}>Add</button></div>
@@ -709,16 +711,16 @@ function Journal(props: {
       </div>
       <div className="journal-footer"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="button-primary" disabled={entryText.length > 1000}>{editingThoughtId ? 'Save changes' : 'Save reflection'} <span>→</span></button></div>
     </form>
-    <div className="privacy-note"><span>⌑</span><p>Your reflections are always available to you. Your partner’s reflections appear only on days when you both wrote.</p></div>
+    <div className="privacy-note"><span>⌑</span><p>{weeklyUnlocked ? 'You confirmed the reading, so all reflections for this week are visible to you.' : 'Your reflections are always available to you. Your partner’s entries appear on days you both wrote; your confirmation reveals the rest of the week to you.'}</p></div>
   </div>
 }
 
 function Shared(props: {
-  thoughts: Thought[]; week: ReadingWeek; partnerName: string; onJournal: () => void; onHistory: () => void
+  thoughts: Thought[]; week: ReadingWeek; weeklyUnlocked: boolean; partnerName: string; onJournal: () => void; onHistory: () => void
 }) {
-  const { thoughts, week, partnerName, onJournal, onHistory } = props
+  const { thoughts, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you. Your partner’s entries appear only on days when you both wrote.</p></div>
+    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · {weeklyUnlocked ? 'You confirmed the reading, so all reflections for this week are visible to you.' : 'Your reflections are always visible to you. Your partner’s entries appear on days you both wrote; your confirmation reveals the rest of the week to you.'}</p></div>
     <ReflectionList thoughts={thoughts} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
     <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>
