@@ -587,8 +587,8 @@ function Home(props: {
       <div className="tutorial-steps">
         <article className="tutorial-step"><span>1</span><div><h4>Read</h4><p>Read this week’s Come, Follow Me assignment. Use the arrows to browse other weeks.</p></div></article>
         <article className="tutorial-step"><span>2</span><div><h4>Write</h4><p>Save a thought, question, or scripture reference in Journal.</p></div></article>
-        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>During the week, read each other’s reflections on days you both wrote.</p></div></article>
-        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>When you confirm finishing the week’s reading, all reflections for that week become visible to you.</p></div></article>
+        <article className="tutorial-step"><span>3</span><div><h4>Share</h4><p>During the week, you can read your partner’s reflections only on days you both wrote.</p></div></article>
+        <article className="tutorial-step"><span>4</span><div><h4>Attest and celebrate</h4><p>Miss a day? That day’s partner reflection stays locked until you confirm finishing the week’s reading. Then all reflections for the week unlock for you.</p></div></article>
       </div>
       <div className="tutorial-footer">
         <button type="button" className="button-primary tutorial-dismiss" onClick={onDismissTutorial}>Got it, start studying <span>→</span></button>
@@ -720,7 +720,16 @@ function Shared(props: {
 }) {
   const { thoughts, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · {weeklyUnlocked ? 'You confirmed the reading, so all reflections for this week are visible to you.' : 'Your reflections are always visible to you. Your partner’s entries appear on days you both wrote; your confirmation reveals the rest of the week to you.'}</p></div>
+    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you.</p></div>
+    <aside className={`shared-access-note ${weeklyUnlocked ? 'is-unlocked' : ''}`} aria-labelledby="shared-access-title">
+      <span aria-hidden="true">{weeklyUnlocked ? '✓' : 'i'}</span>
+      <div>
+        <strong id="shared-access-title">{weeklyUnlocked ? 'All reflections unlocked for you' : 'Why some reflections are locked'}</strong>
+        <p>{weeklyUnlocked
+          ? 'You confirmed finishing this week’s reading, so all reflections from this week are visible to you.'
+          : 'During the week, you’ll see your partner’s reflections only on days you both wrote. Miss a day? That day’s reflection stays locked until you confirm finishing the week’s reading; then all reflections for the week unlock for you.'}</p>
+      </div>
+    </aside>
     <ReflectionList thoughts={thoughts} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
     <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>

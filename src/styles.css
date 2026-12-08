@@ -238,6 +238,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .thought-refs { display: flex; flex-wrap: wrap; gap: 7px; }
 .thought-refs span { padding: 6px 9px; color: #798574; background: #f5f3ed; border-radius: 20px; font-size: 8px; }
 .own-thought .thought-refs span { background: #e5e9dd; }
+.shared-access-note { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e5dac0; border-radius: 3px 13px 3px 13px; background: #f5f0e3; color: #62685c; }
+.shared-access-note > span { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eee2c4; color: #8d704b; font-size: 13px; font-weight: 600; }
+.shared-access-note strong { display: block; margin: 1px 0 4px; color: #435045; font-size: 12px; }
+.shared-access-note p { margin: 0; font-size: 11px; line-height: 1.55; }
+.shared-access-note.is-unlocked { border-color: #dce5d8; background: #f0f3eb; }
+.shared-access-note.is-unlocked > span { background: #e0e9dc; color: #61745b; }
 .shared-footer { display: flex; align-items: center; justify-content: space-between; margin: 10px 3px; color: #999b91; font: 11px 'Playfair Display', serif; }
 .shared-footer b { color: #be8c70; font-weight: 400; padding-left: 3px; }
 .locked-card { padding: 27px clamp(20px, 5vw, 52px) 31px; text-align: center; }
@@ -489,6 +495,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .thought-text { margin: 15px 0; font-size: 17px; line-height: 1.65; }
   .thought-refs { gap: 8px; }
   .thought-refs span { padding: 8px 11px; font-size: 13px; }
+  .shared-access-note { gap: 11px; padding: 14px; }
+  .shared-access-note strong { font-size: 14px; }
+  .shared-access-note p { font-size: 14px; line-height: 1.55; }
   .shared-footer { align-items: flex-start; gap: 8px; margin: 12px 2px; font-size: 14px; line-height: 1.45; }
   .locked-card { padding: 27px 19px; }
   .lock-illustration { width: 100px; height: 100px; }
