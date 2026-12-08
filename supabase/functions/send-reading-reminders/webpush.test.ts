@@ -39,7 +39,7 @@ Deno.test('Web Push encrypts and signs a notification without calling a real pus
     await applicationServer.subscribe({
       endpoint: 'https://fcm.googleapis.com/fcm/send/test-token',
       keys: { p256dh: userAgentPublicKey, auth: authSecret },
-    }).pushTextMessage('A little time for Come, Follow Me', { urgency: Urgency.Normal, ttl: 60 })
+    }).pushTextMessage('A little time for Come, Follow Me', { urgency: Urgency.High, ttl: 7200 })
   } finally {
     globalThis.fetch = originalFetch
   }
@@ -49,5 +49,7 @@ Deno.test('Web Push encrypts and signs a notification without calling a real pus
   assertMatch(request.headers.get('Authorization') ?? '', /^vapid t=.+, k=.+$/)
   assert(request.headers.get('Content-Encoding') === 'aes128gcm')
   assert(request.headers.get('Content-Type') === 'application/octet-stream')
+  assert(request.headers.get('Urgency') === 'high')
+  assert(request.headers.get('TTL') === '7200')
   assert(request.body.byteLength > 16)
 })

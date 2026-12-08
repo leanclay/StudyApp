@@ -123,7 +123,7 @@ Deno.serve(async (request) => {
             body: `Take a few minutes for this week’s reading: ${week.title}.`,
             url: './',
             tag: 'bound-daily-reading',
-          }), { urgency: Urgency.Normal, ttl: 86400, topic: 'daily-reading' })
+          }), { urgency: Urgency.High, ttl: 7200, topic: 'daily-reading' })
           const { error: markError } = await supabase.rpc('mark_reading_reminder_sent', {
             target_subscription_id: reminder.id,
             target_local_date: localDate,

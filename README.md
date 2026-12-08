@@ -27,6 +27,8 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 
 Daily reading reminders use Android push notifications from the installed Bound app. Each device can enable reminders and choose a local time in **Account**. Bound sends one reminder per day until that person marks the current week's reading complete.
 
+Reminders use high-priority push delivery and remain queued for up to two hours if a device is offline or unreachable. A device that is offline for longer may miss that day's reminder.
+
 Before applying `supabase/migrations/20261205000100_daily_push_reminders.sql`:
 
 1. Generate a VAPID key pair and keep its private key in a secure place. The matching public key must be set in `src/lib/pushReminders.ts`.
