@@ -228,10 +228,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .privacy-note { display: flex; align-items: center; gap: 11px; margin: 17px 3px; color: #93978b; }
 .privacy-note > span { font-size: 17px; color: #a67e67; }
 .privacy-note p { font: 11px/1.5 'Playfair Display', serif; margin: 0; }
-.day-tabs { display: flex; gap: 22px; border-bottom: 1px solid #e7e4dc; margin-bottom: 19px; }
-.day-tabs button { border: 0; background: none; padding: 0 0 12px; color: #a0a297; font: 14px 'Playfair Display', serif; }
-.day-tabs button.selected { color: #50664f; border-bottom: 2px solid #72856c; }
-.day-tabs button span { margin-left: 5px; font: 700 7px 'DM Sans', sans-serif; letter-spacing: .1em; color: #a48a74; }
 .thought-list { display: flex; flex-direction: column; gap: 12px; }
 .thought-card { padding: 19px 21px; background: var(--white); border: 1px solid #eeebe3; border-radius: 3px 15px 3px 15px; }
 .own-thought { background: #f0f1e9; border-color: #e9ebe1; }
@@ -295,6 +291,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .history-arrow { color: #aa907b; }
 .history-footer { padding: 19px 0; text-align: center; color: #96998f; font: 12px 'Playfair Display', serif; }
 .history-footer span { color: #bd8c70; padding-left: 4px; }
+.history-week-detail { margin-top: 20px; padding: 18px; }
+.history-week-detail .history-section-heading { margin-top: 0; }
+.history-detail-title { margin: 0 0 16px; color: #4c574c; font: 500 17px/1.4 'Playfair Display', serif; }
+.history-filter { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #737c70; font-size: 11px; }
+.history-filter select { min-height: 38px; padding: 0 30px 0 11px; border: 1px solid #e9e6de; border-radius: 3px 10px 3px 10px; background: #fdfcf8; color: #4c594e; font: inherit; }
+.selected-history { box-shadow: inset 3px 0 #72856c; }
 .notice { max-width: 940px; margin: 0 auto 14px; padding: 11px 14px; display: flex; align-items: center; gap: 9px; color: #526650; background: #e9ede4; border-radius: 3px 10px 3px 10px; font-size: 11px; }
 .notice > span { color: #bc8e70; }
 .notice button { margin-left: auto; border: 0; background: none; color: #778273; font-size: 18px; }
@@ -479,9 +481,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .privacy-note { align-items: flex-start; gap: 12px; margin: 17px 2px; }
   .privacy-note p { font-size: 14px; line-height: 1.55; }
 
-  .day-tabs { gap: 0; margin-bottom: 18px; }
-  .day-tabs button { min-height: 50px; flex: 1; padding: 0 4px 10px; font-size: 16px; white-space: nowrap; }
-  .day-tabs button span { display: block; margin: 2px 0 0; font-size: 11px; }
   .thought-list { gap: 12px; }
   .thought-card { padding: 18px 16px; }
   .thought-header { gap: 9px; font-size: 14px; }
@@ -528,6 +527,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .mini-dot { width: 8px; height: 8px; }
   .history-arrow { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 20px; }
   .history-footer { padding: 20px 0; font-size: 15px; }
+  .history-week-detail { margin-top: 16px; padding: 17px 14px; }
+  .history-detail-title { font-size: 19px; line-height: 1.45; }
+  .history-filter { align-items: stretch; flex-direction: column; gap: 7px; margin-bottom: 12px; font-size: 14px; }
+  .history-filter select { min-height: 48px; font-size: 16px; }
 
   .account-page { align-items: start; padding: 18px 14px; }
   .account-card { width: min(100%, 520px); padding: 24px 20px; }

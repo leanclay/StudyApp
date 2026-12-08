@@ -69,6 +69,7 @@ function App() {
   const currentWeekId = weeks[currentWeekIndex].id
   const [user, setUser] = useState<User | null>(null)
   const authUserId = useRef<string | null>(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [couple, setCouple] = useState<CoupleInfo | null>(null)
   const [coupleLoading, setCoupleLoading] = useState(Boolean(supabase))
@@ -78,6 +79,7 @@ function App() {
   const [partnerName, setPartnerName] = useState('Jordan')
   const [persistedState] = useState(() => loadPersistedState(currentWeekIndex))
   const [weekIndex, setWeekIndex] = useState(currentWeekIndex)
+  const [historyWeekIndex, setHistoryWeekIndex] = useState(currentWeekIndex)
   const [thoughts, setThoughts] = useState(persistedState.thoughts)
   const [entryText, setEntryText] = useState('')
   const [editingThoughtId, setEditingThoughtId] = useState<string | null>(null)
@@ -85,15 +87,15 @@ function App() {
   const [references, setReferences] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const [tutorialOpen, setTutorialOpen] = useState(false)
-  const [selectedDay, setSelectedDay] = useState<'Today' | 'Yesterday' | 'This week'>('Today')
   const [weeklyCompletions, setWeeklyCompletions] = useState(persistedState.weeklyCompletions)
   const [weeklyUnlocks, setWeeklyUnlocks] = useState(persistedState.weeklyUnlocks)
 
   useEffect(() => {
     if (!supabase) return
     let active = true
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       const nextUser = session?.user ?? null
       if (authUserId.current !== nextUser?.id) {
         authUserId.current = nextUser?.id ?? null
@@ -224,9 +226,10 @@ function App() {
     supabase ? thought.userId !== user?.id && thought.day === 'Today' : thought.author === partnerName && thought.day === 'Today'
   ))
   const unlocked = hasTodayEntry && partnerTodayDone
-  const sharedThoughts = selectedDay === 'This week'
-    ? supabase ? thoughts.filter((thought) => thought.weekId === week.id) : thoughts
-    : thoughts.filter((thought) => thought.day === selectedDay)
+  const weekThoughts = thoughts.filter((thought) => (
+    thought.weekId === week.id
+    || (!supabase && !thought.weekId && isCurrentWeek)
+  ))
   const ownJournalEntries = thoughts.filter((thought) => (
     (supabase ? thought.userId === user?.id : thought.author === 'You')
     && thought.weekId === week.id
@@ -242,9 +245,12 @@ function App() {
   }[screen]), [screen])
   const todayLabels = getTodayLabels()
 
+  useEffect(() => {
+    if (screen === 'history') setHistoryWeekIndex(currentWeekIndex)
+  }, [screen, currentWeekIndex])
+
   function changeWeek(direction: number) {
     setWeekIndex((index) => Math.min(weeks.length - 1, Math.max(0, index + direction)))
-    setSelectedDay('Today')
   }
 
   async function toggleWeeklyCompletion() {
@@ -408,6 +414,15 @@ function App() {
     }
   }
 
+  if (supabase && passwordRecovery) return <AccountAccess
+    recoveryMode
+    onRecoveryComplete={() => {
+      setPasswordRecovery(false)
+      setNotice('Your password has been updated.')
+    }}
+    onComplete={() => setNotice('Signed in.')}
+    onAccountDeleted={handleAccountDeleted}
+  />
   if (supabaseConfigIncomplete) return <main className="account-page"><section className="account-card"><h1>Supabase setup is incomplete</h1><p>Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or remove both values to use local-only mode.</p></section></main>
   if (supabase && authLoading) return <main className="account-page"><p role="status">Connecting to Supabase…</p></main>
   if (supabase && !user) return <AccountAccess onComplete={() => setNotice('Signed in.')} onAccountDeleted={handleAccountDeleted} externalMessage={notice} />
@@ -458,7 +473,7 @@ function App() {
             weekIndex={weekIndex}
             onChangeWeek={changeWeek}
             onJournal={openJournal}
-            onShared={(period) => { setSelectedDay(period); setScreen('shared') }}
+            onShared={() => setScreen('shared')}
             yourDone={hasTodayEntry}
             partnerDone={partnerTodayDone}
             yourWeekComplete={yourWeekComplete}
@@ -483,19 +498,22 @@ function App() {
             onCancel={cancelJournal}
           />}
           {screen === 'shared' && <Shared
-            thoughts={sharedThoughts}
+            thoughts={weekThoughts}
+            week={week}
             partnerName={partnerName}
-            selectedDay={selectedDay}
-            setSelectedDay={setSelectedDay}
-            unlocked={selectedDay === 'Yesterday' || (selectedDay === 'This week' ? weeklyUnlocked : unlocked)}
-            yourDone={hasTodayEntry}
-            partnerDone={partnerTodayDone}
-            yourWeekComplete={yourWeekComplete}
-            partnerWeekComplete={partnerWeekComplete}
             onJournal={openJournal}
             onHistory={() => setScreen('history')}
           />}
-          {screen === 'history' && <History thoughts={thoughts} weeks={weeks} currentWeekIndex={currentWeekIndex} weeklyCompletions={weeklyCompletions} partnerName={partnerName} onOpenWeek={(index) => { setWeekIndex(index); setScreen('home') }} />}
+          {screen === 'history' && <History
+            thoughts={thoughts}
+            weeks={weeks}
+            currentWeekIndex={currentWeekIndex}
+            selectedWeekIndex={historyWeekIndex}
+            setSelectedWeekIndex={setHistoryWeekIndex}
+            userId={user?.id}
+            weeklyCompletions={weeklyCompletions}
+            partnerName={partnerName}
+          />}
           {screen === 'account' && supabase && user && couple && <AccountSettings
             user={user}
             couple={couple}
@@ -535,7 +553,7 @@ function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; we
 }
 
 function Home(props: {
-  week: ReadingWeek; inviteCode: string | null; onCopyInviteCode: (code: string) => void; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: (period: 'Today' | 'This week') => void;
+  week: ReadingWeek; inviteCode: string | null; onCopyInviteCode: (code: string) => void; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: () => void;
   tutorialOpen: boolean; onShowTutorial: () => void; onDismissTutorial: () => void;
   yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onToggleWeeklyCompletion: () => void; weeklyUnlocked: boolean; unlocked: boolean
 }) {
@@ -591,11 +609,11 @@ function Home(props: {
           <PersonStatus name={partnerName} subtitle={partnerDone ? 'Reflection shared' : 'Not yet shared'} done={partnerDone} partner />
         </div>
         <p className={`daily-share-note ${unlocked ? 'is-open' : ''}`}>
-          {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Today’s shared reflections open after you both share.'}
+          {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Your reflections are always available. Your partner’s today will appear when you both share.'}
         </p>
         <div className="today-actions">
           <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Review or add a reflection' : 'Write a reflection'}</button>
-          {unlocked && <button className="button-outline" onClick={() => onShared('Today')}>Read today’s reflections <span>→</span></button>}
+          {unlocked && <button className="button-outline" onClick={onShared}>Read this week’s reflections <span>→</span></button>}
         </div>
       </section>
     </div>
@@ -639,9 +657,9 @@ function Home(props: {
         </div>
         {weeklyUnlocked ? <div className="attestation-achievement" role="status">
           <span className="achievement-star" aria-hidden="true">✧</span>
-          <div><strong>Shared reading milestone reached!</strong><p>You both completed this week’s reading. Your weekly reflections are unlocked.</p></div>
-          <button type="button" className="button-outline" onClick={() => onShared('This week')}>Read weekly reflections <span>→</span></button>
-        </div> : <p className="attestation-hint">Weekly reflections unlock when you both attest.</p>}
+          <div><strong>Shared reading milestone reached!</strong><p>You both completed this week’s reading. Keep building your shared study together.</p></div>
+          <button type="button" className="button-outline" onClick={onShared}>Review this week’s reflections <span>→</span></button>
+        </div> : <p className="attestation-hint">Your reflections are always available to you. You can see your partner’s entries for a day when you both wrote.</p>}
       </div>
     </details>
     {!tutorialOpen && <button type="button" className="tutorial-trigger" onClick={onShowTutorial}>How Bound works <span>→</span></button>}
@@ -691,56 +709,97 @@ function Journal(props: {
       </div>
       <div className="journal-footer"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="button-primary" disabled={entryText.length > 1000}>{editingThoughtId ? 'Save changes' : 'Save reflection'} <span>→</span></button></div>
     </form>
-    <div className="privacy-note"><span>⌑</span><p>Daily reflections open when both partners have shared. Weekly reflections open after both readings are marked complete.</p></div>
+    <div className="privacy-note"><span>⌑</span><p>Your reflections are always available to you. Your partner’s reflections appear only on days when you both wrote.</p></div>
   </div>
 }
 
 function Shared(props: {
-  thoughts: Thought[]; partnerName: string; selectedDay: 'Today' | 'Yesterday' | 'This week'; setSelectedDay: (day: 'Today' | 'Yesterday' | 'This week') => void; unlocked: boolean; yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onJournal: () => void; onHistory: () => void
+  thoughts: Thought[]; week: ReadingWeek; partnerName: string; onJournal: () => void; onHistory: () => void
 }) {
-  const { thoughts, partnerName, selectedDay, setSelectedDay, unlocked, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onJournal, onHistory } = props
-  const isWeeklyView = selectedDay === 'This week'
-  const firstStatus = isWeeklyView ? yourWeekComplete : yourDone
-  const secondStatus = isWeeklyView ? partnerWeekComplete : partnerDone
-  const gateName = isWeeklyView ? 'weekly reading' : 'a thought today'
+  const { thoughts, week, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> {getTodayLabels().long.toUpperCase()}</span><h2>Shared reflections</h2><p>Read the reflections you and your partner have saved.</p></div>
-    <div className="day-tabs" aria-label="Choose a day or week">
-      {(['Today', 'Yesterday', 'This week'] as const).map((period) => <button key={period} aria-pressed={selectedDay === period} className={selectedDay === period ? 'selected' : ''} onClick={() => setSelectedDay(period)}>{period}<span>{period === 'Yesterday' || (selectedDay === period && unlocked) ? 'OPEN' : '⌑'}</span></button>)}
-    </div>
-    {unlocked ? <div className="thought-list">
-      {thoughts.length ? thoughts.map((thought) => <article className={`thought-card ${thought.author === 'You' ? 'own-thought' : ''}`} key={thought.id}>
-        <div className="thought-header"><span className={`avatar small-avatar ${thought.author === 'You' ? 'you-avatar' : 'jordan-avatar'}`}>{thought.author === 'You' ? 'Y' : partnerName.charAt(0).toUpperCase()}</span><strong>{thought.author}</strong><span className="thought-time">{thought.day === 'Today' ? 'TODAY' : thought.day.toUpperCase()}</span></div>
-        <p className="thought-text">{thought.text}</p>
-        {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
-      </article>) : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>Add a reflection to begin this entry.</p></div>}
-      <div className="shared-footer"><span>Shared by you and {partnerName} <b>♡</b></span><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
-    </div> : <div className="locked-card panel">
-      <div className="lock-illustration"><span className="lock-orbit orbit-one" /><span className="lock-orbit orbit-two" /><span className="lock-symbol">⌑</span><span className="lock-flower">✳</span></div>
-      <span className="eyebrow">SHARING STATUS</span><h3>One step remaining</h3><p>This section opens after both partners complete {gateName}.</p>
-      <div className="unlock-checklist"><div><span className={firstStatus ? 'complete' : ''}>{firstStatus ? '✓' : '·'}</span><span>{isWeeklyView ? 'You finished the reading' : 'You’ve shared today'}</span><b>{firstStatus ? 'DONE' : 'WAITING'}</b></div><div><span className={secondStatus ? 'complete' : ''}>{secondStatus ? '✓' : '·'}</span><span>{isWeeklyView ? `${partnerName} finished the reading` : `${partnerName} has shared today`}</span><b>{secondStatus ? 'DONE' : 'WAITING'}</b></div></div>
-      {!isWeeklyView && !yourDone && <button className="button-primary" onClick={onJournal}>Add your thought <span>→</span></button>}
-      {selectedDay !== 'Yesterday' && <button className="text-button" onClick={() => setSelectedDay('Yesterday')}>Read thoughts from yesterday <span>→</span></button>}
-    </div>}
+    <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you. Your partner’s entries appear only on days when you both wrote.</p></div>
+    <ReflectionList thoughts={thoughts} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
+    <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>
 }
 
-function History({ thoughts, weeks: historyWeeks, currentWeekIndex, weeklyCompletions, partnerName, onOpenWeek }: { thoughts: Thought[]; weeks: ReadingWeek[]; currentWeekIndex: number; weeklyCompletions: Record<string, { you: boolean; partner: boolean }>; partnerName: string; onOpenWeek: (index: number) => void }) {
+function ReflectionList({ thoughts, partnerName, emptyMessage }: { thoughts: Thought[]; partnerName: string; emptyMessage: string }) {
+  const orderedThoughts = thoughts.slice().sort((left, right) => (
+    (left.sharedDay ?? '').localeCompare(right.sharedDay ?? '')
+  ))
+  return orderedThoughts.length ? <div className="thought-list">{orderedThoughts.map((thought) => <article className={`thought-card ${thought.author === 'You' ? 'own-thought' : ''}`} key={thought.id}>
+    <div className="thought-header"><span className={`avatar small-avatar ${thought.author === 'You' ? 'you-avatar' : 'jordan-avatar'}`}>{thought.author === 'You' ? 'Y' : partnerName.charAt(0).toUpperCase()}</span><strong>{thought.author}</strong><span className="thought-time">{thought.day === 'Today' ? 'TODAY' : thought.day.toUpperCase()}</span></div>
+    <p className="thought-text">{thought.text}</p>
+    {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>♡ &nbsp;{ref}</span>)}</div>}
+  </article>)}</div> : <div className="empty-thoughts"><span>✳</span><h3>No reflections yet</h3><p>{emptyMessage}</p></div>
+}
+
+type ParticipationFilter = 'all' | 'you' | 'partner' | 'both'
+
+function History({ thoughts, weeks: historyWeeks, currentWeekIndex, selectedWeekIndex, setSelectedWeekIndex, userId, weeklyCompletions, partnerName }: {
+  thoughts: Thought[]
+  weeks: ReadingWeek[]
+  currentWeekIndex: number
+  selectedWeekIndex: number
+  setSelectedWeekIndex: (index: number) => void
+  userId?: string
+  weeklyCompletions: Record<string, { you: boolean; partner: boolean }>
+  partnerName: string
+}) {
+  const [participationFilter, setParticipationFilter] = useState<ParticipationFilter>('all')
+  const pastAndCurrentWeeks = historyWeeks.slice(0, currentWeekIndex + 1).reverse()
+  const selectedWeek = historyWeeks[selectedWeekIndex]
+  const isLocalDemoWeek = !supabase && selectedWeekIndex === currentWeekIndex
+  const selectedWeekThoughts = thoughts.filter((thought) => (
+    thought.weekId === selectedWeek.id || (isLocalDemoWeek && !thought.weekId)
+  ))
   const entries = thoughts.length
+  const visibleWeeks = pastAndCurrentWeeks.filter((week) => {
+    const index = historyWeeks.findIndex((item) => item.id === week.id)
+    const weekThoughts = thoughts.filter((thought) => (
+      thought.weekId === week.id || (!supabase && index === currentWeekIndex && !thought.weekId)
+    ))
+    const hasYou = weekThoughts.some((thought) => supabase ? thought.userId === userId : thought.author === 'You')
+    const hasPartner = weekThoughts.some((thought) => supabase ? thought.userId !== userId : thought.author !== 'You')
+    if (participationFilter === 'you') return hasYou
+    if (participationFilter === 'partner') return hasPartner
+    if (participationFilter === 'both') return hasYou && hasPartner
+    return true
+  })
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">LIBRARY</span><h2>Your study library</h2><p>Review past reflections and scripture study.</p></div>
     <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">STUDY RECORD</span><h3>Study activity</h3><p>{entries} reflections saved.</p></div><div className="history-total"><strong>{entries}</strong><span>reflections</span></div></section>
-    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Weekly study</h3></div><span className="history-years">2025–2027</span></div>
-    <div className="history-list">{historyWeeks.slice().reverse().map((week) => {
+    <section className="history-week-detail panel">
+      <div className="history-section-heading"><div><span className="eyebrow">{selectedWeekIndex === currentWeekIndex ? 'THIS WEEK' : 'WEEKLY STUDY'}</span><h3>Week {selectedWeek.number} · {selectedWeek.year}</h3></div><span className="history-years">{selectedWeek.dates}</span></div>
+      <h4 className="history-detail-title">{selectedWeek.title}</h4>
+      <ReflectionList thoughts={selectedWeekThoughts} partnerName={partnerName} emptyMessage="Your entries for this week will appear here." />
+    </section>
+    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Browse weeks</h3></div><span className="history-years">{historyWeeks[0].year}–{historyWeeks[currentWeekIndex].year}</span></div>
+    <label className="history-filter">Show weeks with
+      <select value={participationFilter} onChange={(event) => setParticipationFilter(event.target.value as ParticipationFilter)}>
+        <option value="all">any activity</option>
+        <option value="you">your reflections</option>
+        <option value="partner">{partnerName}’s reflections</option>
+        <option value="both">your and {partnerName}’s reflections</option>
+      </select>
+    </label>
+    <div className="history-list">{visibleWeeks.map((week) => {
       const index = historyWeeks.findIndex((item) => item.id === week.id)
+      const weekThoughts = thoughts.filter((thought) => (
+        thought.weekId === week.id || (!supabase && index === currentWeekIndex && !thought.weekId)
+      ))
+      const yourEntries = weekThoughts.filter((thought) => supabase ? thought.userId === userId : thought.author === 'You').length
+      const partnerEntries = weekThoughts.filter((thought) => supabase ? thought.userId !== userId : thought.author !== 'You').length
       const completion = weeklyCompletions[week.id] ?? { you: false, partner: false }
-      return <button className={`history-week ${index === currentWeekIndex ? 'current-history' : ''}`} key={week.id} onClick={() => onOpenWeek(index)}>
+      return <button className={`history-week ${index === currentWeekIndex ? 'current-history' : ''} ${index === selectedWeekIndex ? 'selected-history' : ''}`} key={week.id} onClick={() => setSelectedWeekIndex(index)}>
         <div className="history-week-date"><span>{week.startLabel}</span><i>{week.endLabel}</i></div>
         <div className="history-week-copy"><span className="history-week-kicker">WEEK {week.number} · {week.year} {index === currentWeekIndex && <b>THIS WEEK</b>}</span><strong>{week.title}</strong></div>
-        <div className="history-week-counts"><div aria-label={`You ${completion.you ? 'complete' : 'not complete'}, ${partnerName} ${completion.partner ? 'complete' : 'not complete'}`}><span className="mini-dot you-dot" />Y {completion.you ? '✓' : '·'} <span className="mini-dot jordan-dot" />{partnerName.charAt(0).toUpperCase()} {completion.partner ? '✓' : '·'}</div><span>{index < currentWeekIndex ? 'PAST WEEK' : index === currentWeekIndex ? 'THIS WEEK' : 'UP NEXT'}</span></div>
+        <div className="history-week-counts"><div aria-label={`${yourEntries} of your reflections and ${partnerEntries} of ${partnerName}’s reflections`}><span className="mini-dot you-dot" />Y {yourEntries} <span className="mini-dot jordan-dot" />{partnerName.charAt(0).toUpperCase()} {partnerEntries}</div><span>{completion.you && completion.partner ? 'READING COMPLETE' : `${weekThoughts.length} REFLECTIONS`}</span></div>
         <span className="history-arrow">→</span>
       </button>
     })}</div>
+    {!visibleWeeks.length && <div className="empty-thoughts"><h3>No matching weeks</h3><p>There are no weeks with that reflection activity yet.</p></div>}
     <div className="history-footer">End of library <span>♡</span></div>
   </div>
 }

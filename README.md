@@ -18,9 +18,10 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 3. Run [`supabase/migrations/20261129000200_account_and_partner_controls.sql`](./supabase/migrations/20261129000200_account_and_partner_controls.sql) in the SQL Editor.
 4. Run [`supabase/migrations/20261129000300_short_invite_codes.sql`](./supabase/migrations/20261129000300_short_invite_codes.sql) to switch to eight-character share codes. This rotates existing codes, so share the updated code with anyone who has not joined yet.
 5. Run [`supabase/migrations/20261130000100_join_existing_solo_space.sql`](./supabase/migrations/20261130000100_join_existing_solo_space.sql) to let someone with an existing solo space join their partner's space while keeping their own reflections and progress.
-6. In Authentication settings, turn off email confirmation for this prototype. That avoids relying on paid/custom SMTP; users still sign in with their email and password.
-7. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
-8. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
+6. Run [`supabase/migrations/20261207000100_reflections_shared_per_day.sql`](./supabase/migrations/20261207000100_reflections_shared_per_day.sql) so your own reflections are always visible to you and a partner's reflection is visible only on days when you both wrote.
+7. In Authentication settings, turn off email confirmation for this prototype. Set the Site URL and allowed redirect URLs to your app's URL so password recovery links return to Bound. Supabase's built-in email service is rate-limited; configure custom SMTP for reliable production password-reset delivery.
+8. Copy `.env.example` to `.env.local`, then fill in the Project URL and publishable key from Supabase's project API settings.
+9. Restart `npm run dev`. Create an account and shared space on one device, then create an account on the second device and join with the invite code.
 
 ## Android reading reminders
 

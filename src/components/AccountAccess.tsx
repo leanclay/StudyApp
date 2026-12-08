@@ -8,14 +8,17 @@ type Props = {
   user?: User
   onComplete: (inviteCode?: string) => void
   onAccountDeleted: () => void
+  recoveryMode?: boolean
+  onRecoveryComplete?: () => void
   externalMessage?: string
 }
 
-export function AccountAccess({ user, onComplete, onAccountDeleted, externalMessage }: Props) {
-  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+export function AccountAccess({ user, onComplete, onAccountDeleted, recoveryMode, onRecoveryComplete, externalMessage }: Props) {
+  const [mode, setMode] = useState<'sign-in' | 'sign-up' | 'reset-password'>('sign-in')
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -27,6 +30,17 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
     setBusy(true)
     setMessage('')
     try {
+      if (mode === 'reset-password') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString(),
+        })
+        if (error) {
+          setMessage(error.message)
+          return
+        }
+        setMessage('If an account exists for that email, you’ll receive a password reset link.')
+        return
+      }
       const result = mode === 'sign-up'
         ? await supabase.auth.signUp({
           email,
@@ -45,6 +59,29 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
       onComplete()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to reach Supabase.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    if (password !== confirmPassword) {
+      setMessage('Passwords do not match.')
+      return
+    }
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) {
+        setMessage(error.message)
+        return
+      }
+      onRecoveryComplete?.()
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to update your password.')
     } finally {
       setBusy(false)
     }
@@ -112,17 +149,29 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, externalMess
   return <main className="account-page">
     <section className="account-card">
       <div className="account-brand"><span className="brand-mark">B</span><strong>Bound</strong></div>
-      {!user ? <>
-        <h1>{mode === 'sign-in' ? 'Sign in' : 'Create your account'}</h1>
-        <p>Sign in on both devices to sync your shared study.</p>
+      {recoveryMode ? <>
+        <h1>Choose a new password</h1>
+        <p>Use at least 8 characters for your new password.</p>
+        <form onSubmit={updatePassword} className="account-form">
+          <label>New password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+          <label>Confirm new password<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+          <button className="button-primary" disabled={busy}>{busy ? 'Please wait…' : 'Update password'}</button>
+        </form>
+      </> : !user ? <>
+        <h1>{mode === 'sign-in' ? 'Sign in' : mode === 'sign-up' ? 'Create your account' : 'Reset your password'}</h1>
+        <p>{mode === 'reset-password' ? 'Enter the email address for your account and we’ll send a reset link.' : 'Sign in on both devices to sync your shared study.'}</p>
         <form onSubmit={submitAuth} className="account-form">
           {mode === 'sign-up' && <label>Your name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" required maxLength={60} /></label>}
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></label>
-          <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={8} required /></label>
-          <button className="button-primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}</button>
+          {mode !== 'reset-password' && <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={8} required /></label>}
+          <button className="button-primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : mode === 'sign-up' ? 'Create account' : 'Send reset link'}</button>
         </form>
-        <button className="account-link" onClick={() => { setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in'); setMessage('') }}>
-          {mode === 'sign-in' ? 'New here? Create an account' : 'Already registered? Sign in'}
+        {mode === 'sign-in' && <button className="account-link" onClick={() => { setMode('reset-password'); setMessage('') }}>Forgot password?</button>}
+        <button className="account-link" onClick={() => {
+          setMode(mode === 'sign-up' || mode === 'reset-password' ? 'sign-in' : 'sign-up')
+          setMessage('')
+        }}>
+          {mode === 'sign-up' ? 'Already registered? Sign in' : mode === 'reset-password' ? 'Back to sign in' : 'New here? Create an account'}
         </button>
       </> : <>
         <h1>Choose how to start</h1>
