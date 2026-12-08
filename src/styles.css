@@ -245,11 +245,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .reflection-lock-label { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 10px; background: #eee8db; color: #8a795e; font-size: 8px; font-weight: 600; letter-spacing: .08em; }
 .locked-card-chevron { flex: 0 0 auto; margin-left: 6px; color: #8a795e; }
 .locked-reflection-message { margin: 12px 0 0; color: #777d71; font-size: 12px; line-height: 1.55; }
-.shared-access-note { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e5dac0; border-radius: 3px 13px 3px 13px; background: #f5f0e3; color: #62685c; }
-.shared-access-note > span { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eee2c4; color: #8d704b; font-size: 13px; font-weight: 600; }
+.shared-access-note { margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e5dac0; border-radius: 3px 13px 3px 13px; background: #f5f0e3; color: #62685c; }
+.shared-access-note summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.shared-access-note summary::-webkit-details-marker { display: none; }
+.shared-access-note summary:focus-visible { outline: 3px solid #a7b49b; outline-offset: 3px; border-radius: 3px; }
+.shared-access-note summary > span:first-child, .shared-access-note.is-unlocked > span { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eee2c4; color: #8d704b; font-size: 13px; font-weight: 600; }
 .shared-access-note strong { display: block; margin: 1px 0 4px; color: #435045; font-size: 12px; }
 .shared-access-note p { margin: 0; font-size: 11px; line-height: 1.55; }
-.shared-access-note.is-unlocked { border-color: #dce5d8; background: #f0f3eb; }
+.shared-access-note > p { margin: 12px 0 0 39px; }
+.shared-access-chevron { margin-left: auto; color: #8d704b; transition: transform .2s ease; }
+.shared-access-note[open] .shared-access-chevron { transform: rotate(180deg); }
+.shared-access-note.is-unlocked { display: flex; align-items: flex-start; gap: 12px; border-color: #dce5d8; background: #f0f3eb; }
 .shared-access-note.is-unlocked > span { background: #e0e9dc; color: #61745b; }
 .shared-footer { display: flex; align-items: center; justify-content: space-between; margin: 10px 3px; color: #999b91; font: 11px 'Playfair Display', serif; }
 .shared-footer b { color: #be8c70; font-weight: 400; padding-left: 3px; }
@@ -504,9 +510,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .thought-refs span { padding: 8px 11px; font-size: 13px; }
   .reflection-lock-label { padding: 5px 8px; font-size: 11px; }
   .locked-reflection-message { font-size: 15px; }
-  .shared-access-note { gap: 11px; padding: 14px; }
+  .shared-access-note { padding: 14px; }
+  .shared-access-note summary { gap: 11px; }
   .shared-access-note strong { font-size: 14px; }
   .shared-access-note p { font-size: 14px; line-height: 1.55; }
+  .shared-access-note > p { margin-left: 38px; }
+  .shared-access-note.is-unlocked { gap: 11px; }
   .shared-footer { align-items: flex-start; gap: 8px; margin: 12px 2px; font-size: 14px; line-height: 1.45; }
   .locked-card { padding: 27px 19px; }
   .lock-illustration { width: 100px; height: 100px; }

@@ -180,22 +180,24 @@ function App() {
     const client = supabase
     if (!client || !user || !couple) return
     let active = true
+    let refreshVersion = 0
     setSyncLoading(true)
     setSyncStatus('syncing')
     const refresh = async () => {
+      const version = ++refreshVersion
       try {
         const data = await loadCoupleData(couple.id, user.id, couple.partnerName)
-        if (!active) return
+        if (!active || version !== refreshVersion) return
         setThoughts(data.reflections)
         setWeeklyCompletions(data.completions)
         setWeeklyUnlocks(data.unlocks)
         setLockedReflectionDays(data.lockedReflectionDays)
       } catch (error) {
-        if (!active) return
+        if (!active || version !== refreshVersion) return
         setSyncStatus('syncing')
         setNotice(error instanceof Error ? error.message : 'Unable to sync shared study data.')
       } finally {
-        if (active) setSyncLoading(false)
+        if (active && version === refreshVersion) setSyncLoading(false)
       }
     }
     void refresh()
@@ -215,12 +217,21 @@ function App() {
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
+        table: 'reflection_activity',
+        filter: `couple_id=eq.${couple.id}`,
+      }, () => { void refresh() })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
         table: 'couple_members',
         filter: `couple_id=eq.${couple.id}`,
       }, () => { setCoupleRefresh((value) => value + 1) })
       .subscribe((status) => {
         if (!active) return
-        if (status === 'SUBSCRIBED') setSyncStatus('synced')
+        if (status === 'SUBSCRIBED') {
+          setSyncStatus('synced')
+          void refresh()
+        }
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setSyncStatus('syncing')
       })
     return () => {
@@ -242,9 +253,12 @@ function App() {
   const partnerWeekComplete = weekCompletion.partner
   const weeklyUnlocked = Boolean(weeklyUnlocks[week.id])
   const hasTodayEntry = isCurrentWeek && thoughts.some((thought) => thought.author === 'You' && thought.day === 'Today')
-  const partnerTodayDone = isCurrentWeek && thoughts.some((thought) => (
-    supabase ? thought.userId !== user?.id && thought.day === 'Today' : thought.author === partnerName && thought.day === 'Today'
-  ))
+  const partnerTodayDone = isCurrentWeek && (
+    thoughts.some((thought) => (
+      supabase ? thought.userId !== user?.id && thought.day === 'Today' : thought.author === partnerName && thought.day === 'Today'
+    ))
+    || lockedReflectionDays.some((day) => day.day === 'Today')
+  )
   const unlocked = hasTodayEntry && partnerTodayDone
   const weekThoughts = thoughts.filter((thought) => (
     thought.weekId === week.id
@@ -745,15 +759,20 @@ function Shared(props: {
   const { thoughts, lockedReflectionDays, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you.</p></div>
-    <aside className={`shared-access-note ${weeklyUnlocked ? 'is-unlocked' : ''}`} aria-labelledby="shared-access-title">
-      <span aria-hidden="true">{weeklyUnlocked ? '✓' : 'i'}</span>
+    {weeklyUnlocked ? <aside className="shared-access-note is-unlocked" aria-labelledby="shared-access-title">
+      <span aria-hidden="true">✓</span>
       <div>
-        <strong id="shared-access-title">{weeklyUnlocked ? 'All reflections unlocked for you' : 'Why some reflections are locked'}</strong>
-        <p>{weeklyUnlocked
-          ? 'You confirmed finishing this week’s reading, so all reflections from this week are visible to you.'
-          : 'During the week, you’ll see your partner’s reflections only on days you both wrote. Miss a day? That day’s reflection stays locked until you confirm finishing the week’s reading; then all reflections for the week unlock for you.'}</p>
+        <strong id="shared-access-title">All reflections unlocked for you</strong>
+        <p>You confirmed finishing this week’s reading, so all reflections from this week are visible to you.</p>
       </div>
-    </aside>
+    </aside> : <details className="shared-access-note">
+      <summary>
+        <span aria-hidden="true">i</span>
+        <strong>Why some reflections are locked</strong>
+        <span className="shared-access-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <p>Missed a day? Finish this week’s reading to unlock that reflection. Your confirmation unlocks all of this week’s reflections for you.</p>
+    </details>}
     <ReflectionList thoughts={thoughts} lockedReflectionDays={lockedReflectionDays} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
     <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>
