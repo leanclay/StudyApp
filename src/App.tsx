@@ -100,6 +100,7 @@ function App() {
   const [historyWeekIndex, setHistoryWeekIndex] = useState(currentWeekIndex)
   const [thoughts, setThoughts] = useState(persistedState.thoughts)
   const [entryText, setEntryText] = useState('')
+  const [reflectionDate, setReflectionDate] = useState('')
   const [editingThoughtId, setEditingThoughtId] = useState<string | null>(null)
   const [referenceInput, setReferenceInput] = useState('')
   const [references, setReferences] = useState<string[]>([])
@@ -264,14 +265,12 @@ function App() {
     thought.weekId === week.id
     || (!supabase && !thought.weekId && isCurrentWeek)
   ))
+  const yourWeekThoughts = weekThoughts.filter((thought) => supabase ? thought.userId === user?.id : thought.author === 'You')
+  const partnerWeekThoughts = weekThoughts.filter((thought) => supabase ? thought.userId !== user?.id : thought.author !== 'You')
   const weekLockedReflectionDays = weeklyUnlocked ? [] : supabase
     ? lockedReflectionDays.filter((day) => day.weekId === week.id)
     : getLocalLockedReflectionDays(weekThoughts, week.id)
-  const ownJournalEntries = thoughts.filter((thought) => (
-    (supabase ? thought.userId === user?.id : thought.author === 'You')
-    && thought.weekId === week.id
-    && thought.day === 'Today'
-  ))
+  const ownJournalEntries = yourWeekThoughts
 
   const pageTitle = useMemo(() => ({
     home: 'Study together',
@@ -354,8 +353,7 @@ function App() {
         return
       }
       try {
-        const now = new Date()
-        const sharedDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+        const sharedDay = reflectionDate || getTodayDateKey()
         const saved = await saveReflection(couple.id, user.id, week.id, sharedDay, text, references)
         setThoughts((current) => [{
           id: saved.id,
@@ -363,7 +361,7 @@ function App() {
           author: 'You',
           text: saved.body,
           refs: saved.scripture_references,
-          day: 'Today',
+          day: getReflectionDayLabel(sharedDay),
           sharedDay: saved.shared_day,
           weekId: saved.week_id,
         }, ...current])
@@ -372,10 +370,9 @@ function App() {
         return
       }
     } else {
-      const now = new Date()
-      const sharedDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+      const sharedDay = reflectionDate || getTodayDateKey()
       setThoughts((current) => [
-        { id: String(Date.now()), author: 'You', text, refs: references, day: isCurrentWeek ? 'Today' : week.dates, sharedDay, weekId: week.id },
+        { id: String(Date.now()), author: 'You', text, refs: references, day: getReflectionDayLabel(sharedDay), sharedDay, weekId: week.id },
         ...current,
       ])
     }
@@ -409,6 +406,7 @@ function App() {
     setEntryText('')
     setReferences([])
     setReferenceInput('')
+    setReflectionDate(isCurrentWeek ? getTodayDateKey() : week.endDate)
     setScreen('journal')
   }
 
@@ -418,6 +416,7 @@ function App() {
     setEntryText(thought.text)
     setReferences(thought.refs)
     setReferenceInput('')
+    setReflectionDate(thought.sharedDay ?? getTodayDateKey())
     setScreen('journal')
   }
 
@@ -426,6 +425,7 @@ function App() {
     setEntryText('')
     setReferences([])
     setReferenceInput('')
+    setReflectionDate('')
     setScreen('home')
   }
 
@@ -507,6 +507,10 @@ function App() {
             onShowTutorial={() => setTutorialOpen(true)}
             onDismissTutorial={dismissTutorial}
             partnerName={partnerName}
+            isCurrentWeek={isCurrentWeek}
+            isPastWeek={weekIndex < currentWeekIndex}
+            yourWeekThoughtCount={yourWeekThoughts.length}
+            partnerWeekThoughtCount={partnerWeekThoughts.length}
             weekIndex={weekIndex}
             onChangeWeek={changeWeek}
             onJournal={openJournal}
@@ -523,6 +527,10 @@ function App() {
             week={week}
             weeklyUnlocked={weeklyUnlocked}
             entries={ownJournalEntries}
+            reflectionDate={reflectionDate}
+            setReflectionDate={setReflectionDate}
+            isCurrentWeek={isCurrentWeek}
+            isPastWeek={weekIndex < currentWeekIndex}
             editingThoughtId={editingThoughtId}
             entryText={entryText}
             setEntryText={setEntryText}
@@ -594,10 +602,11 @@ function WeekSwitcher({ week, weekIndex, onChangeWeek }: { week: ReadingWeek; we
 
 function Home(props: {
   week: ReadingWeek; inviteCode: string | null; onCopyInviteCode: (code: string) => void; partnerName: string; weekIndex: number; onChangeWeek: (direction: number) => void; onJournal: () => void; onShared: () => void;
+  isCurrentWeek: boolean; isPastWeek: boolean; yourWeekThoughtCount: number; partnerWeekThoughtCount: number;
   tutorialOpen: boolean; onShowTutorial: () => void; onDismissTutorial: () => void;
   yourDone: boolean; partnerDone: boolean; yourWeekComplete: boolean; partnerWeekComplete: boolean; onToggleWeeklyCompletion: () => void; weeklyUnlocked: boolean; unlocked: boolean
 }) {
-  const { week, inviteCode, onCopyInviteCode, tutorialOpen, onShowTutorial, onDismissTutorial, partnerName, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked } = props
+  const { week, inviteCode, onCopyInviteCode, tutorialOpen, onShowTutorial, onDismissTutorial, partnerName, isCurrentWeek, isPastWeek, yourWeekThoughtCount, partnerWeekThoughtCount, weekIndex, onChangeWeek, onJournal, onShared, yourDone, partnerDone, yourWeekComplete, partnerWeekComplete, onToggleWeeklyCompletion, weeklyUnlocked, unlocked } = props
   const todayLabels = getTodayLabels()
   const attestationCount = Number(yourWeekComplete) + Number(partnerWeekComplete)
   const attestationSummary = yourWeekComplete && partnerWeekComplete
@@ -642,19 +651,35 @@ function Home(props: {
 
     <div className="home-grid">
       <section className="panel today-panel">
-        <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s journal</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
-        <div className="daily-status">
-          <PersonStatus name="You" subtitle={yourDone ? 'Reflection saved' : 'Not yet written'} done={yourDone} />
-          <div className="status-divider"><span>+</span></div>
-          <PersonStatus name={partnerName} subtitle={partnerDone ? 'Reflection shared' : 'Not yet shared'} done={partnerDone} partner />
-        </div>
-        <p className={`daily-share-note ${unlocked ? 'is-open' : ''}`}>
-          {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Your reflections are always available. Your partner’s today will appear when you both share.'}
-        </p>
-        <div className="today-actions">
-          <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Review or add a reflection' : 'Write a reflection'}</button>
-          {unlocked && <button className="button-outline" onClick={onShared}>Read this week’s reflections <span>→</span></button>}
-        </div>
+        {isCurrentWeek ? <>
+          <div className="panel-heading"><div><span className="eyebrow">DAILY JOURNAL</span><h3>Today’s journal</h3></div><span className="date-stamp">{todayLabels.short.toUpperCase()}</span></div>
+          <div className="daily-status">
+            <PersonStatus name="You" subtitle={yourDone ? 'Reflection saved' : 'Not yet written'} done={yourDone} />
+            <div className="status-divider"><span>+</span></div>
+            <PersonStatus name={partnerName} subtitle={partnerDone ? 'Reflection shared' : 'Not yet shared'} done={partnerDone} partner />
+          </div>
+          <p className={`daily-share-note ${unlocked ? 'is-open' : ''}`}>
+            {unlocked ? 'You both shared today. Your reflections are ready to read.' : 'Your reflections are always available. Your partner’s today will appear when you both share.'}
+          </p>
+          <div className="today-actions">
+            <button className="button-primary" onClick={onJournal}><span>✎</span>{yourDone ? 'Review or add a reflection' : 'Write a reflection'}</button>
+            {unlocked && <button className="button-outline" onClick={onShared}>Read this week’s reflections <span>→</span></button>}
+          </div>
+        </> : isPastWeek ? <>
+          <div className="panel-heading"><div><span className="eyebrow">PAST WEEK</span><h3>Add to this past week?</h3></div><span className="date-stamp">WEEK {week.number}</span></div>
+          <div className="past-week-activity" aria-label={`${yourWeekThoughtCount} of your reflections and ${partnerWeekThoughtCount} of ${partnerName}’s reflections`}>
+            <span><i className={`mini-dot ${yourWeekThoughtCount ? 'you-dot' : ''}`} />You · {yourWeekThoughtCount}</span>
+            <span><i className={`mini-dot ${partnerWeekThoughtCount ? 'jordan-dot' : ''}`} />{partnerName} · {partnerWeekThoughtCount}</span>
+          </div>
+          <p className="daily-share-note">Looking back at week {week.number}? Add another thought to it whenever you like.</p>
+          <div className="today-actions">
+            <button className="button-primary" onClick={onJournal}><span>✎</span>Add a thought to this past week</button>
+            <button className="button-outline" onClick={onShared}>Read this week’s reflections <span>→</span></button>
+          </div>
+        </> : <>
+          <div className="panel-heading"><div><span className="eyebrow">UPCOMING WEEK</span><h3>Get ready for this week</h3></div><span className="date-stamp">WEEK {week.number}</span></div>
+          <p className="daily-share-note">This reading week has not started yet.</p>
+        </>}
       </section>
     </div>
 
@@ -719,25 +744,31 @@ function PersonStatus({ name, subtitle, done, partner = false }: { name: string;
 }
 
 function Journal(props: {
-  week: ReadingWeek; weeklyUnlocked: boolean; entries: Thought[]; editingThoughtId: string | null; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
+  week: ReadingWeek; weeklyUnlocked: boolean; entries: Thought[]; reflectionDate: string; setReflectionDate: (value: string) => void; isCurrentWeek: boolean; isPastWeek: boolean; editingThoughtId: string | null; entryText: string; setEntryText: (value: string) => void; referenceInput: string; setReferenceInput: (value: string) => void;
   references: string[]; setReferences: (values: string[]) => void; onAddReference: () => void; onSave: (event: FormEvent<HTMLFormElement>) => void; onEdit: (thought: Thought) => void; onCancel: () => void
 }) {
-  const { week, weeklyUnlocked, entries, editingThoughtId, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onEdit, onCancel } = props
+  const { week, weeklyUnlocked, entries, reflectionDate, setReflectionDate, isCurrentWeek, isPastWeek, editingThoughtId, entryText, setEntryText, referenceInput, setReferenceInput, references, setReferences, onAddReference, onSave, onEdit, onCancel } = props
   const referenceSuggestions = getWeekReferenceSuggestions(week)
+  const dateHeading = isCurrentWeek ? getTodayLabels().long.toUpperCase() : week.dates.toUpperCase()
   return <div className="page-content subpage">
-    <div className="subpage-intro"><span className="eyebrow">{getTodayLabels().long.toUpperCase()} <i>·</i> WEEK {week.number}</span><h2>{editingThoughtId ? 'Edit a reflection' : 'Add a reflection'}</h2><p>{editingThoughtId ? 'Update this entry; your other reflections will stay separate.' : 'Write what you learned, a question, or a scripture reference.'}</p></div>
+    <div className="subpage-intro"><span className="eyebrow">{dateHeading} <i>·</i> WEEK {week.number}</span><h2>{editingThoughtId ? 'Edit a reflection' : 'Add a reflection'}</h2><p>{editingThoughtId ? 'Update this entry; your other reflections will stay separate.' : 'Write what you learned, a question, or a scripture reference.'}</p></div>
     <section className="journal-existing panel" aria-labelledby="journal-existing-title">
       <div className="journal-existing-heading">
-        <div><span className="eyebrow">TODAY</span><h3 id="journal-existing-title">Your entries today</h3></div>
+        <div><span className="eyebrow">{isCurrentWeek ? 'THIS WEEK' : isPastWeek ? 'PAST WEEK' : 'UPCOMING WEEK'}</span><h3 id="journal-existing-title">{isCurrentWeek ? 'Your entries this week' : 'Your entries in this week'}</h3></div>
         <span className="journal-entry-count">{entries.length}</span>
       </div>
       {entries.length > 0 ? <div className="journal-existing-list">{entries.map((thought, index) => <article className="journal-existing-entry" key={thought.id}>
-        <div className="journal-existing-entry-heading"><strong>Entry {index + 1}</strong><button type="button" className="text-button" onClick={() => onEdit(thought)} aria-pressed={editingThoughtId === thought.id}>{editingThoughtId === thought.id ? 'Editing' : 'Edit'}</button></div>
+        <div className="journal-existing-entry-heading"><strong>{thought.day} · Entry {index + 1}</strong><button type="button" className="text-button" onClick={() => onEdit(thought)} aria-pressed={editingThoughtId === thought.id}>{editingThoughtId === thought.id ? 'Editing' : 'Edit'}</button></div>
         <p>{thought.text}</p>
         {thought.refs.length > 0 && <div className="thought-refs">{thought.refs.map((ref) => <span key={ref}>{ref}</span>)}</div>}
-      </article>)}</div> : <p className="journal-empty">No entries saved today yet.</p>}
+      </article>)}</div> : <p className="journal-empty">No reflections saved for this week yet.</p>}
     </section>
     <form className="journal-form panel" onSubmit={onSave}>
+      {!isCurrentWeek && <label className="field-label" htmlFor="reflection-date">Day in this week
+        <select id="reflection-date" value={reflectionDate} onChange={(event) => setReflectionDate(event.target.value)} disabled={Boolean(editingThoughtId)}>
+          {getWeekDays(week).map((day) => <option value={day.date} key={day.date}>{day.label}</option>)}
+        </select>
+      </label>}
       <label className="field-label" htmlFor="reflection">Reflection</label>
       <textarea id="reflection" value={entryText} onChange={(event) => setEntryText(event.target.value)} placeholder="What did you learn or notice?" rows={6} maxLength={1000} autoFocus />
       <div className="form-meta"><span>{weeklyUnlocked ? 'Your weekly confirmation makes every reflection for this week visible to you.' : 'Daily reflections are shared when you both write that day. Your weekly confirmation reveals every reflection for the week to you.'}</span><span>{entryText.length} / 1,000</span></div>
@@ -773,9 +804,78 @@ function Shared(props: {
       </summary>
       <p>Missed a day? Finish this week’s reading to unlock that reflection. Your confirmation unlocks all of this week’s reflections for you.</p>
     </details>}
-    <ReflectionList thoughts={thoughts} lockedReflectionDays={lockedReflectionDays} partnerName={partnerName} emptyMessage="No reflections saved for this week yet." />
+    <SharedWeekDays thoughts={thoughts} lockedReflectionDays={lockedReflectionDays} week={week} partnerName={partnerName} />
     <div className="shared-footer"><span>Week {week.number} · {week.year} <b>♡</b></span><button className="text-button" onClick={onJournal}>Write a reflection <span>→</span></button><button className="text-button" onClick={onHistory}>View library <span>→</span></button></div>
   </div>
+}
+
+function SharedWeekDays({ thoughts, lockedReflectionDays, week, partnerName }: {
+  thoughts: Thought[]; lockedReflectionDays: LockedReflectionDay[]; week: ReadingWeek; partnerName: string
+}) {
+  const days = getWeekDays(week)
+  return <div className="shared-week-days">
+    {days.map(({ date, label }) => {
+      const dayThoughts = thoughts.filter((thought) => getThoughtDate(thought) === date)
+      const lockedDays = lockedReflectionDays.filter((lockedDay) => lockedDay.sharedDay === date)
+      const hasYou = dayThoughts.some((thought) => thought.author === 'You')
+      const hasPartner = dayThoughts.some((thought) => thought.author !== 'You') || lockedDays.length > 0
+      return <details className="shared-day" key={date}>
+        <summary>
+          <span className="shared-day-name">{label}</span>
+          <span className="shared-day-status">
+            <span className={hasYou ? 'is-active' : ''} aria-label={`You ${hasYou ? 'shared' : 'did not share'}`}><i className="mini-dot you-dot" />You</span>
+            <span className={hasPartner ? 'is-active' : ''} aria-label={`${partnerName} ${hasPartner ? 'shared' : 'did not share'}`}><i className="mini-dot jordan-dot" />{partnerName}</span>
+          </span>
+          <span className="shared-day-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div className="shared-day-content">
+          {dayThoughts.length || lockedDays.length
+            ? <ReflectionList thoughts={dayThoughts} lockedReflectionDays={lockedDays} partnerName={partnerName} emptyMessage="No reflections for this day yet." />
+            : <p className="shared-day-empty">No reflections for this day yet.</p>}
+        </div>
+      </details>
+    })}
+  </div>
+}
+
+function getTodayDateKey() {
+  const today = new Date()
+  return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+}
+
+function getReflectionDayLabel(dateKey: string) {
+  const date = new Date(`${dateKey}T12:00:00`)
+  const todayKey = getTodayDateKey()
+  if (dateKey === todayKey) return 'Today'
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  const yesterdayKey = [yesterday.getFullYear(), String(yesterday.getMonth() + 1).padStart(2, '0'), String(yesterday.getDate()).padStart(2, '0')].join('-')
+  if (dateKey === yesterdayKey) return 'Yesterday'
+  return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(date)
+}
+
+function getThoughtDate(thought: Thought) {
+  if (thought.sharedDay) return thought.sharedDay
+  if (thought.day === 'Today') return getTodayDateKey()
+  if (thought.day === 'Yesterday') {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    return [yesterday.getFullYear(), String(yesterday.getMonth() + 1).padStart(2, '0'), String(yesterday.getDate()).padStart(2, '0')].join('-')
+  }
+  return ''
+}
+
+function getWeekDays(week: ReadingWeek) {
+  const start = new Date(`${week.startDate}T12:00:00`)
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(start)
+    date.setDate(start.getDate() + index)
+    const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+    return {
+      date: dateKey,
+      label: new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(date),
+    }
+  })
 }
 
 function ReflectionList({ thoughts, lockedReflectionDays = [], partnerName, emptyMessage }: {
@@ -906,7 +1006,10 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, selectedWeek
       const yourEntries = weekThoughts.filter((thought) => supabase ? thought.userId === userId : thought.author === 'You').length
       const partnerEntries = weekThoughts.filter((thought) => supabase ? thought.userId !== userId : thought.author !== 'You').length
       const completion = weeklyCompletions[week.id] ?? { you: false, partner: false }
-      return <button className={`history-week ${index === currentWeekIndex ? 'current-history' : ''} ${index === selectedWeekIndex ? 'selected-history' : ''}`} key={week.id} onClick={() => setSelectedWeekIndex(index)}>
+      return <button className={`history-week ${index === currentWeekIndex ? 'current-history' : ''} ${index === selectedWeekIndex ? 'selected-history' : ''}`} key={week.id} onClick={() => {
+        setSelectedWeekIndex(index)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }}>
         <div className="history-week-date"><span>{week.startLabel}</span><i>{week.endLabel}</i></div>
         <div className="history-week-copy"><span className="history-week-kicker">WEEK {week.number} · {week.year} {index === currentWeekIndex && <b>THIS WEEK</b>}</span><strong>{week.title}</strong></div>
         <div className="history-week-counts"><div aria-label={`${yourEntries} of your reflections and ${partnerEntries} of ${partnerName}’s reflections`}><span className="mini-dot you-dot" />Y {yourEntries} <span className="mini-dot jordan-dot" />{partnerName.charAt(0).toUpperCase()} {partnerEntries}</div><span>{completion.you && completion.partner ? 'READING COMPLETE' : `${weekThoughts.length} REFLECTIONS`}</span></div>

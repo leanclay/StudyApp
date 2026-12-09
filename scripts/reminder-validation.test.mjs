@@ -31,13 +31,15 @@ test('daily reminder becomes due at the selected local time', () => {
   assert.equal(isReminderTimeDue('19:01', '19:00'), true)
 })
 
-test('reading reminder is skipped before its time, after completion, and after one send that day', () => {
+test('daily reminder is skipped before its time, after a daily read, and after one send that day', () => {
   const now = new Date('2026-12-05T19:00:00.000Z')
   const timeZone = 'UTC'
+  const notReadYet = false
+  const hasReadToday = true
   assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:01', null, false), null)
-  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', null, true), null)
-  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', '2026-12-05', false), null)
-  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', null, false).week.id, '2026-49')
+  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', null, hasReadToday), null)
+  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', '2026-12-05', notReadYet), null)
+  assert.equal(getDueReadingReminder(weeks, now, timeZone, '19:00', null, notReadYet).week.id, '2026-49')
 })
 
 test('push endpoints are restricted to Chrome Android push service URLs', () => {

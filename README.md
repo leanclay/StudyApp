@@ -28,18 +28,18 @@ Sync uses Supabase Auth, Postgres, and Realtime, which are available on Supabase
 
 ## Android reading reminders
 
-Daily reading reminders use Android push notifications from the installed Bound app. Each device can enable reminders and choose a local time in **Account**. Bound sends one reminder per day until that person marks the current week's reading complete.
+Daily reading reminders use Android push notifications from the installed Bound app. Each device can enable reminders and choose a local time in **Account**. Bound sends one reminder per day if that person has not saved a reflection for that day. A reflection is the personal daily read check-in; spouse activity and weekly completion do not affect reminders.
 
 Reminders use high-priority push delivery and remain queued for up to two hours if a device is offline or unreachable. A device that is offline for longer may miss that day's reminder.
 
-Before applying `supabase/migrations/20261205000100_daily_push_reminders.sql`:
+Before applying the daily reminder migrations:
 
 1. Generate a VAPID key pair and keep its private key in a secure place. The matching public key must be set in `src/lib/pushReminders.ts`.
 2. Deploy `supabase/functions/send-reading-reminders` to the same Supabase project.
 3. Set the Edge Function secrets `VAPID_PRIVATE_JWK` (the private P-256 JWK), `VAPID_SUBJECT` (a contact URI such as a `mailto:` address or HTTPS URL), and `REMINDER_CRON_SECRET` (a random secret of at least 32 characters). Keep private keys and cron secrets out of the browser app and repository.
 4. Turn off **Verify JWT with legacy secret** for this function. The function authenticates the scheduled request with `REMINDER_CRON_SECRET` instead of exposing a service-role key to the scheduler.
 5. In **Database → Vault**, create secrets named `bound_project_url` (the project URL, without a trailing slash) and `bound_reminder_cron_secret` (the same value as `REMINDER_CRON_SECRET`). The migration schedules the Edge Function once per minute using these encrypted Vault values.
-6. Run the migration in the Supabase SQL Editor. It enables the reminder table, permissions, and scheduled job.
+6. Run `20261205000100_daily_push_reminders.sql` and `20261208000100_daily_reflection_reminders.sql` in timestamp order in the Supabase SQL Editor. The first enables the reminder table, permissions, and scheduled job; the second makes reminders depend on that user's daily reflection instead of weekly completion.
 
 The app's public VAPID key is in `src/lib/pushReminders.ts`. If that public key is ever rotated, update it there and rebuild the app with its matching private key.
 

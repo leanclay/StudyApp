@@ -23,9 +23,9 @@ export function isReminderTimeDue(localTime, reminderTime) {
   return localTime >= reminderTime.slice(0, 5)
 }
 
-export function getDueReadingReminder(weeks, now, timeZone, reminderTime, lastSentOn, weekCompleted) {
+export function getDueReadingReminder(weeks, now, timeZone, reminderTime, lastSentOn, hasReadToday) {
   const local = getLocalDateTime(now, timeZone)
-  if (!isReminderTimeDue(local.time, reminderTime) || lastSentOn === local.date || weekCompleted) return null
+  if (!isReminderTimeDue(local.time, reminderTime) || lastSentOn === local.date || hasReadToday) return null
   const week = findReadingWeek(weeks, local.date)
   return week ? { localDate: local.date, week } : null
 }

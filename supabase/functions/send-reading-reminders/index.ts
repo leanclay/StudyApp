@@ -97,16 +97,37 @@ Deno.serve(async (request) => {
           continue
         }
 
-        const dueReminder = getDueReadingReminder(
+        const now = new Date()
+        const reminderCandidate = getDueReadingReminder(
           weeks,
-          new Date(),
+          now,
           reminder.time_zone,
           reminder.reminder_time,
           reminder.last_sent_on,
           false,
         )
+        if (!reminderCandidate) continue
+        const { localDate, week } = reminderCandidate
+        const { data: todayReflection, error: reflectionError } = await supabase
+          .from('reflections')
+          .select('id')
+          .eq('couple_id', reminder.couple_id)
+          .eq('user_id', reminder.user_id)
+          .eq('week_id', week.id)
+          .eq('shared_day', localDate)
+          .limit(1)
+          .maybeSingle()
+        if (reflectionError) throw reflectionError
+
+        const dueReminder = getDueReadingReminder(
+          weeks,
+          now,
+          reminder.time_zone,
+          reminder.reminder_time,
+          reminder.last_sent_on,
+          Boolean(todayReflection),
+        )
         if (!dueReminder) continue
-        const { localDate, week } = dueReminder
 
         const { data: claimed, error: claimError } = await supabase.rpc('claim_reading_reminder', {
           target_subscription_id: reminder.id,
@@ -119,8 +140,8 @@ Deno.serve(async (request) => {
         try {
           const subscriber = applicationServer.subscribe(reminder.subscription)
           await subscriber.pushTextMessage(JSON.stringify({
-            title: 'A little time for Come, Follow Me',
-            body: `Take a few minutes for this week’s reading: ${week.title}.`,
+            title: 'A little time for today’s reading',
+            body: `Take a few minutes to read today’s Come, Follow Me assignment: ${week.title}.`,
             url: './',
             tag: 'bound-daily-reading',
           }), { urgency: Urgency.High, ttl: 7200, topic: 'daily-reading' })

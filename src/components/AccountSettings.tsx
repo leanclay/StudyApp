@@ -369,7 +369,7 @@ export function AccountSettings({ user, couple, reflections, weeks, weeklyComple
       <span className="eyebrow">READING REMINDERS</span>
       <h3>Make time for Come, Follow Me</h3>
       {reminderSettings.supported ? <>
-        <p>Get one notification each day at your chosen local time until you mark this week’s reading complete. Reminders are for this Android device only.</p>
+        <p>Get one notification each day at your chosen local time if you haven’t saved a reflection today. Your reflection counts as your personal daily read check-in; your partner’s activity doesn’t affect your reminders. Reminders are for this Android device only.</p>
         <div className="reading-reminder-controls">
           <label htmlFor="reading-reminder-time">Daily reminder time</label>
           <input

@@ -90,6 +90,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .person-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .person-copy strong { color: #4b554d; font-size: 11px; font-weight: 600; }
 .person-copy span { color: #9a9e95; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.past-week-activity { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 22px 0 15px; color: #727b6f; font-size: 11px; }
+.past-week-activity span { display: inline-flex; align-items: center; gap: 6px; }
+.past-week-activity .mini-dot { background: #d7d8ce; }
+.past-week-activity .you-dot { background: #82927b; }
+.past-week-activity .jordan-dot { background: #d2a183; }
 .status-check { width: 18px; height: 18px; display: grid; place-items: center; margin-left: auto; border: 1px solid #dddcd4; border-radius: 50%; color: #a1a49b; font-size: 11px; }
 .status-check.done { background: #e7ede2; color: #60735d; border-color: #e7ede2; }
 .status-divider { width: 28px; display: grid; place-items: center; color: #c7c4b8; font: 13px 'Playfair Display', serif; }
@@ -207,6 +212,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .journal-form textarea { width: 100%; resize: vertical; min-height: 158px; border: 1px solid #e9e6de; border-radius: 2px 13px 2px 13px; outline: 0; padding: 15px; color: #485248; background: #fdfcf8; font: 14px/1.7 'Playfair Display', serif; }
 .journal-form textarea::placeholder { color: #b0b0a5; }
 .journal-form textarea:focus { border-color: #a8b39f; box-shadow: 0 0 0 3px #a8b39f20; }
+.journal-form select { min-height: 42px; margin: 0 0 18px; padding: 0 11px; border: 1px solid #e9e6de; border-radius: 3px 10px 3px 10px; background: #fdfcf8; color: #4c594e; font: 13px 'DM Sans', sans-serif; }
 .form-meta { display: flex; justify-content: space-between; gap: 12px; padding-top: 9px; color: #a1a196; font-size: 9px; }
 .reference-field { margin-top: 26px; }
 .reference-field .field-label { font-size: 14px; }
@@ -259,6 +265,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .shared-access-note.is-unlocked > span { background: #e0e9dc; color: #61745b; }
 .shared-footer { display: flex; align-items: center; justify-content: space-between; margin: 10px 3px; color: #999b91; font: 11px 'Playfair Display', serif; }
 .shared-footer b { color: #be8c70; font-weight: 400; padding-left: 3px; }
+.shared-week-days { display: flex; flex-direction: column; gap: 9px; }
+.shared-day { overflow: hidden; border: 1px solid #eeebe3; border-radius: 3px 13px 3px 13px; background: #fffefa; }
+.shared-day[open] { background: #fbfaf6; }
+.shared-day summary { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 11px 16px; cursor: pointer; list-style: none; }
+.shared-day summary::-webkit-details-marker { display: none; }
+.shared-day summary:focus-visible { outline: 3px solid #a7b49b; outline-offset: -3px; }
+.shared-day-name { min-width: 0; color: #4c574c; font: 15px 'Playfair Display', serif; }
+.shared-day-status { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-left: auto; }
+.shared-day-status > span { display: inline-flex; align-items: center; gap: 5px; color: #a3a398; font-size: 9px; }
+.shared-day-status > span.is-active { color: #66745f; }
+.shared-day-status .mini-dot { background: #d7d8ce; }
+.shared-day-status > span.is-active:first-child .mini-dot { background: #82927b; }
+.shared-day-status > span.is-active:nth-child(2) .mini-dot { background: #d2a183; }
+.shared-day-chevron { flex: 0 0 auto; color: #8d967f; transition: transform .2s ease; }
+.shared-day[open] .shared-day-chevron { transform: rotate(180deg); }
+.shared-day-content { padding: 0 12px 12px; }
+.shared-day-content .thought-list { gap: 9px; }
+.shared-day-content .thought-card { padding: 15px 16px; }
+.shared-day-empty { margin: 0; padding: 10px 4px; color: #93978b; font: 12px 'Playfair Display', serif; }
 .locked-card { padding: 27px clamp(20px, 5vw, 52px) 31px; text-align: center; }
 .lock-illustration { width: 112px; height: 112px; position: relative; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 50%; background: #f3f1e9; color: #768672; }
 .lock-orbit { position: absolute; inset: 9px; border: 1px solid #ddded1; border-radius: 50%; }
@@ -517,6 +542,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .shared-access-note > p { margin-left: 38px; }
   .shared-access-note.is-unlocked { gap: 11px; }
   .shared-footer { align-items: flex-start; gap: 8px; margin: 12px 2px; font-size: 14px; line-height: 1.45; }
+  .shared-day summary { min-height: 64px; gap: 9px; padding: 10px 12px; }
+  .shared-day-name { font-size: 16px; }
+  .shared-day-status { gap: 6px 9px; }
+  .shared-day-status > span { gap: 4px; font-size: 12px; }
+  .shared-day-content { padding: 0 8px 8px; }
+  .shared-day-content .thought-card { padding: 15px 12px; }
+  .shared-day-empty { font-size: 15px; }
   .locked-card { padding: 27px 19px; }
   .lock-illustration { width: 100px; height: 100px; }
   .locked-card > .eyebrow { font-size: 11px; }
