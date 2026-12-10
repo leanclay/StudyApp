@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AccountAccess } from './components/AccountAccess'
 import { AccountSettings } from './components/AccountSettings'
@@ -89,6 +89,7 @@ function App() {
   const authUserId = useRef<string | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
+  const [splashState, setSplashState] = useState<'visible' | 'fading' | 'hidden'>('visible')
   const [couple, setCouple] = useState<CoupleInfo | null>(null)
   const [coupleLoading, setCoupleLoading] = useState(Boolean(supabase))
   const [coupleRefresh, setCoupleRefresh] = useState(0)
@@ -97,7 +98,6 @@ function App() {
   const [partnerName, setPartnerName] = useState('Jordan')
   const [persistedState] = useState(() => loadPersistedState(currentWeekIndex))
   const [weekIndex, setWeekIndex] = useState(currentWeekIndex)
-  const [historyWeekIndex, setHistoryWeekIndex] = useState(currentWeekIndex)
   const [thoughts, setThoughts] = useState(persistedState.thoughts)
   const [entryText, setEntryText] = useState('')
   const [reflectionDate, setReflectionDate] = useState('')
@@ -281,9 +281,28 @@ function App() {
   }[screen]), [screen])
   const todayLabels = getTodayLabels()
 
+  const startupLoading = Boolean(supabase && (
+    authLoading || (user && (coupleLoading || (couple && syncLoading)))
+  ))
+
   useEffect(() => {
-    if (screen === 'history') setHistoryWeekIndex(currentWeekIndex)
-  }, [screen, currentWeekIndex])
+    if (startupLoading || splashState !== 'visible') return
+    const timeout = window.setTimeout(() => setSplashState('fading'), 1000)
+    return () => window.clearTimeout(timeout)
+  }, [startupLoading, splashState])
+
+  useEffect(() => {
+    if (splashState !== 'fading') return
+    const timeout = window.setTimeout(() => setSplashState('hidden'), 1000)
+    return () => window.clearTimeout(timeout)
+  }, [splashState])
+
+  function withStartupSplash(content: ReactNode) {
+    return <>
+      {content}
+      {splashState !== 'hidden' && <StartupSplash fading={splashState === 'fading'} />}
+    </>
+  }
 
   function changeWeek(direction: number) {
     setWeekIndex((index) => Math.min(weeks.length - 1, Math.max(0, index + direction)))
@@ -451,7 +470,8 @@ function App() {
     }
   }
 
-  if (supabase && passwordRecovery) return <AccountAccess
+  if (startupLoading) return <StartupSplash />
+  if (supabase && passwordRecovery) return withStartupSplash(<AccountAccess
     recoveryMode
     onRecoveryComplete={() => {
       setPasswordRecovery(false)
@@ -459,27 +479,25 @@ function App() {
     }}
     onComplete={() => setNotice('Signed in.')}
     onAccountDeleted={handleAccountDeleted}
-  />
-  if (supabaseConfigIncomplete) return <main className="account-page"><section className="account-card"><h1>Supabase setup is incomplete</h1><p>Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or remove both values to use local-only mode.</p></section></main>
-  if (supabase && authLoading) return <main className="account-page"><p role="status">Connecting to Supabase…</p></main>
-  if (supabase && !user) return <AccountAccess onComplete={() => setNotice('Signed in.')} onAccountDeleted={handleAccountDeleted} externalMessage={notice} />
-  if (supabase && user && (coupleLoading || (couple && syncLoading))) return <main className="account-page"><p role="status">Loading your shared study…</p></main>
-  if (supabase && user && !couple) return <AccountAccess user={user} externalMessage={notice} onComplete={(inviteCode) => {
+  />)
+  if (supabaseConfigIncomplete) return withStartupSplash(<main className="account-page"><section className="account-card"><h1>Supabase setup is incomplete</h1><p>Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or remove both values to use local-only mode.</p></section></main>)
+  if (supabase && !user) return withStartupSplash(<AccountAccess onComplete={() => setNotice('Signed in.')} onAccountDeleted={handleAccountDeleted} externalMessage={notice} />)
+  if (supabase && user && !couple) return withStartupSplash(<AccountAccess user={user} externalMessage={notice} onComplete={(inviteCode) => {
     if (inviteCode) setNotice('Your shared space is ready. The invite code is on your home screen.')
     setCoupleRefresh((value) => value + 1)
-  }} onAccountDeleted={handleAccountDeleted} />
+  }} onAccountDeleted={handleAccountDeleted} />)
 
-  return (
+  return withStartupSplash(
     <div className="app-shell">
       <header className="topbar">
         <button className="brand" onClick={() => setScreen('home')} aria-label="Bound home">
-          <span className="brand-mark">B</span>
+          <span className="brand-mark"><img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" /></span>
           <span className="brand-name">Bound</span>
         </button>
         <div className="topbar-tagline">Study the scriptures together.</div>
         <div className="profile-button" aria-label={`You and ${partnerName}`}><span className="profile-label">You &amp; {partnerName}</span></div>
-        {supabase && <span className={`sync-indicator ${syncStatus === 'synced' ? 'synced' : 'syncing'}`} role="status">{syncStatus === 'synced' ? 'Synced' : 'Syncing'}</span>}
-        {!supabase && <span className="sync-indicator local" role="status">Local only</span>}
+        {supabase && <span className={`sync-indicator ${syncStatus === 'synced' ? 'synced' : 'syncing'}`} role="status">{syncStatus === 'synced' ? 'Up to date' : 'Updating'}</span>}
+        {!supabase && <span className="sync-indicator local" role="status">Saved on this device</span>}
       </header>
 
       <div className="layout">
@@ -556,10 +574,7 @@ function App() {
             thoughts={thoughts}
             weeks={weeks}
             currentWeekIndex={currentWeekIndex}
-            selectedWeekIndex={historyWeekIndex}
-            setSelectedWeekIndex={setHistoryWeekIndex}
             userId={user?.id}
-            weeklyCompletions={weeklyCompletions}
             partnerName={partnerName}
           />}
           {screen === 'account' && supabase && user && couple && <AccountSettings
@@ -579,8 +594,14 @@ function App() {
       <nav className="bottom-nav" aria-label="Main navigation">
         <Navigation screen={screen} setScreen={setScreen} />
       </nav>
-    </div>
+    </div>,
   )
+}
+
+function StartupSplash({ fading = false }: { fading?: boolean }) {
+  return <div className={`startup-splash ${fading ? 'is-fading' : ''}`} role="status" aria-label="Opening your study space">
+    <img src={`${import.meta.env.BASE_URL}icons/LoadingScreen.jpg`} alt="" />
+  </div>
 }
 
 function Navigation({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
@@ -865,6 +886,13 @@ function getThoughtDate(thought: Thought) {
   return ''
 }
 
+function getLegacyThoughtDate(thought: Thought, year: number) {
+  if (!/^[A-Za-z]+\s+\d{1,2}$/.test(thought.day)) return ''
+  const date = new Date(`${thought.day} ${year} 12:00:00`)
+  if (Number.isNaN(date.getTime())) return ''
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+}
+
 function getWeekDays(week: ReadingWeek) {
   const start = new Date(`${week.startDate}T12:00:00`)
   return Array.from({ length: 7 }, (_, index) => {
@@ -878,14 +906,15 @@ function getWeekDays(week: ReadingWeek) {
   })
 }
 
-function ReflectionList({ thoughts, lockedReflectionDays = [], partnerName, emptyMessage }: {
+function ReflectionList({ thoughts, lockedReflectionDays = [], partnerName, emptyMessage, sortOrder = 'oldest' }: {
   thoughts: Thought[]
   lockedReflectionDays?: LockedReflectionDay[]
   partnerName: string
   emptyMessage: string
+  sortOrder?: 'newest' | 'oldest'
 }) {
   const orderedThoughts = thoughts.slice().sort((left, right) => (
-    (left.sharedDay ?? '').localeCompare(right.sharedDay ?? '')
+    (left.sharedDay ?? '').localeCompare(right.sharedDay ?? '') * (sortOrder === 'newest' ? -1 : 1)
   ))
   const dayOrder = new Map<string, number>()
   for (const thought of orderedThoughts) {
@@ -949,74 +978,95 @@ function LockedReflectionCard({ lockedDay, partnerName }: { lockedDay: LockedRef
   </article>
 }
 
-type ParticipationFilter = 'all' | 'you' | 'partner' | 'both'
+type PersonFilter = 'all' | 'you' | 'partner'
+type HistorySortOrder = 'newest' | 'oldest'
 
-function History({ thoughts, weeks: historyWeeks, currentWeekIndex, selectedWeekIndex, setSelectedWeekIndex, userId, weeklyCompletions, partnerName }: {
+function History({ thoughts, weeks: historyWeeks, currentWeekIndex, userId, partnerName }: {
   thoughts: Thought[]
   weeks: ReadingWeek[]
   currentWeekIndex: number
-  selectedWeekIndex: number
-  setSelectedWeekIndex: (index: number) => void
   userId?: string
-  weeklyCompletions: Record<string, { you: boolean; partner: boolean }>
   partnerName: string
 }) {
-  const [participationFilter, setParticipationFilter] = useState<ParticipationFilter>('all')
-  const pastAndCurrentWeeks = historyWeeks.slice(0, currentWeekIndex + 1).reverse()
-  const selectedWeek = historyWeeks[selectedWeekIndex]
-  const isLocalDemoWeek = !supabase && selectedWeekIndex === currentWeekIndex
-  const selectedWeekThoughts = thoughts.filter((thought) => (
-    thought.weekId === selectedWeek.id || (isLocalDemoWeek && !thought.weekId)
-  ))
-  const entries = thoughts.length
-  const visibleWeeks = pastAndCurrentWeeks.filter((week) => {
-    const index = historyWeeks.findIndex((item) => item.id === week.id)
-    const weekThoughts = thoughts.filter((thought) => (
-      thought.weekId === week.id || (!supabase && index === currentWeekIndex && !thought.weekId)
-    ))
-    const hasYou = weekThoughts.some((thought) => supabase ? thought.userId === userId : thought.author === 'You')
-    const hasPartner = weekThoughts.some((thought) => supabase ? thought.userId !== userId : thought.author !== 'You')
-    if (participationFilter === 'you') return hasYou
-    if (participationFilter === 'partner') return hasPartner
-    if (participationFilter === 'both') return hasYou && hasPartner
+  const [personFilter, setPersonFilter] = useState<PersonFilter>('all')
+  const [sortOrder, setSortOrder] = useState<HistorySortOrder>('newest')
+  const entries = thoughts.filter((thought) => thought.text.trim()).length
+  const visibleThoughts = thoughts.filter((thought) => {
+    if (!thought.text.trim()) return false
+    if (personFilter === 'you') return supabase ? thought.userId === userId : thought.author === 'You'
+    if (personFilter === 'partner') return supabase ? thought.userId !== userId : thought.author !== 'You'
     return true
   })
+  const thoughtsByWeek = new Map<number, Thought[]>()
+  for (const thought of visibleThoughts) {
+    const weekIndex = thought.weekId
+      ? historyWeeks.findIndex((week) => week.id === thought.weekId)
+      : supabase ? -1 : currentWeekIndex
+    if (weekIndex < 0 || weekIndex > currentWeekIndex) continue
+    const weekThoughts = thoughtsByWeek.get(weekIndex) ?? []
+    weekThoughts.push(thought)
+    thoughtsByWeek.set(weekIndex, weekThoughts)
+  }
+  const direction = sortOrder === 'newest' ? -1 : 1
+  const visibleWeeks = [...thoughtsByWeek.entries()].sort(([left], [right]) => (left - right) * direction)
+
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">LIBRARY</span><h2>Your study library</h2><p>Review past reflections and scripture study.</p></div>
-    <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">STUDY RECORD</span><h3>Study activity</h3><p>{entries} reflections saved.</p></div><div className="history-total"><strong>{entries}</strong><span>reflections</span></div></section>
-    <section className="history-week-detail panel">
-      <div className="history-section-heading"><div><span className="eyebrow">{selectedWeekIndex === currentWeekIndex ? 'THIS WEEK' : 'WEEKLY STUDY'}</span><h3>Week {selectedWeek.number} · {selectedWeek.year}</h3></div><span className="history-years">{selectedWeek.dates}</span></div>
-      <h4 className="history-detail-title">{selectedWeek.title}</h4>
-      <ReflectionList thoughts={selectedWeekThoughts} partnerName={partnerName} emptyMessage="Your entries for this week will appear here." />
-    </section>
-    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Browse weeks</h3></div><span className="history-years">{historyWeeks[0].year}–{historyWeeks[currentWeekIndex].year}</span></div>
-    <label className="history-filter">Show weeks with
-      <select value={participationFilter} onChange={(event) => setParticipationFilter(event.target.value as ParticipationFilter)}>
-        <option value="all">any activity</option>
-        <option value="you">your reflections</option>
-        <option value="partner">{partnerName}’s reflections</option>
-        <option value="both">your and {partnerName}’s reflections</option>
-      </select>
-    </label>
-    <div className="history-list">{visibleWeeks.map((week) => {
-      const index = historyWeeks.findIndex((item) => item.id === week.id)
-      const weekThoughts = thoughts.filter((thought) => (
-        thought.weekId === week.id || (!supabase && index === currentWeekIndex && !thought.weekId)
-      ))
-      const yourEntries = weekThoughts.filter((thought) => supabase ? thought.userId === userId : thought.author === 'You').length
-      const partnerEntries = weekThoughts.filter((thought) => supabase ? thought.userId !== userId : thought.author !== 'You').length
-      const completion = weeklyCompletions[week.id] ?? { you: false, partner: false }
-      return <button className={`history-week ${index === currentWeekIndex ? 'current-history' : ''} ${index === selectedWeekIndex ? 'selected-history' : ''}`} key={week.id} onClick={() => {
-        setSelectedWeekIndex(index)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }}>
-        <div className="history-week-date"><span>{week.startLabel}</span><i>{week.endLabel}</i></div>
-        <div className="history-week-copy"><span className="history-week-kicker">WEEK {week.number} · {week.year} {index === currentWeekIndex && <b>THIS WEEK</b>}</span><strong>{week.title}</strong></div>
-        <div className="history-week-counts"><div aria-label={`${yourEntries} of your reflections and ${partnerEntries} of ${partnerName}’s reflections`}><span className="mini-dot you-dot" />Y {yourEntries} <span className="mini-dot jordan-dot" />{partnerName.charAt(0).toUpperCase()} {partnerEntries}</div><span>{completion.you && completion.partner ? 'READING COMPLETE' : `${weekThoughts.length} REFLECTIONS`}</span></div>
-        <span className="history-arrow">→</span>
-      </button>
-    })}</div>
-    {!visibleWeeks.length && <div className="empty-thoughts"><h3>No matching weeks</h3><p>There are no weeks with that reflection activity yet.</p></div>}
+    <section className="history-summary panel"><div className="history-summary-icon">✳</div><div><span className="eyebrow">STUDY RECORD</span><h3>Study activity</h3><p>{entries} {entries === 1 ? 'reflection' : 'reflections'} saved.</p></div><div className="history-total"><strong>{entries}</strong><span>reflections</span></div></section>
+    <div className="history-section-heading"><div><span className="eyebrow">COME, FOLLOW ME</span><h3>Browse reflections</h3></div><span className="history-years">{visibleThoughts.length} {visibleThoughts.length === 1 ? 'reflection' : 'reflections'}</span></div>
+    <div className="history-controls">
+      <label className="history-control">Filter by person
+        <select value={personFilter} onChange={(event) => setPersonFilter(event.target.value as PersonFilter)}>
+          <option value="all">All reflections</option>
+          <option value="you">Your reflections</option>
+          <option value="partner">{partnerName}’s reflections</option>
+        </select>
+      </label>
+      <label className="history-control">Sort by
+        <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as HistorySortOrder)}>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+    </div>
+    {visibleWeeks.length > 0 ? <div className="library-week-list">{visibleWeeks.map(([weekIndex, weekThoughts]) => {
+      const week = historyWeeks[weekIndex]
+      const dayGroups = new Map<string, { date: string; label: string; thoughts: Thought[] }>()
+      for (const thought of weekThoughts) {
+        const date = getThoughtDate(thought) || getLegacyThoughtDate(thought, week.year)
+        const key = date || thought.day
+        const dayGroup = dayGroups.get(key) ?? { date, label: thought.day, thoughts: [] }
+        dayGroup.thoughts.push(thought)
+        dayGroups.set(key, dayGroup)
+      }
+      const sortedDays = [...dayGroups.values()].sort((left, right) => {
+        if (left.date && right.date) return left.date.localeCompare(right.date) * direction
+        return left.label.localeCompare(right.label) * direction
+      })
+      return <details className="library-week" key={week.id}>
+        <summary className="library-week-summary">
+          <span className="library-week-copy"><span className="history-week-kicker">WEEK {week.number} · {week.year} {weekIndex === currentWeekIndex && <b>THIS WEEK</b>}</span><strong>{week.title}</strong><i>{week.dates}</i></span>
+          <span className="library-week-count">{weekThoughts.length} {weekThoughts.length === 1 ? 'reflection' : 'reflections'}</span>
+          <span className="shared-day-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div className="library-week-days">
+          {sortedDays.map((day) => {
+            const date = day.date || day.thoughts.map(getThoughtDate).find(Boolean) || ''
+            const dayLabel = date
+              ? new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(new Date(`${date}T12:00:00`))
+              : day.label
+            return <details className="shared-day history-library-day" key={day.date || day.label}>
+              <summary>
+                <span className="shared-day-name">{dayLabel}</span>
+                <span className="library-day-count">{day.thoughts.length} {day.thoughts.length === 1 ? 'reflection' : 'reflections'}</span>
+                <span className="shared-day-chevron" aria-hidden="true">⌄</span>
+              </summary>
+              <div className="shared-day-content"><ReflectionList thoughts={day.thoughts} partnerName={partnerName} emptyMessage="" sortOrder={sortOrder} /></div>
+            </details>
+          })}
+        </div>
+      </details>
+    })}</div> : <div className="empty-thoughts"><h3>No reflections to show</h3><p>{personFilter === 'all' ? 'Saved reflections will appear here, grouped by week and day.' : `There are no reflections from ${personFilter === 'you' ? 'you' : partnerName} yet.`}</p></div>}
     <div className="history-footer">End of library <span>♡</span></div>
   </div>
 }

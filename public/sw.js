@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bound-shell-v1'
+const CACHE_NAME = 'bound-shell-v2'
 const APP_ROOT = new URL('./', self.location.href)
 const APP_SHELL_URL = APP_ROOT.href
 const MANIFEST_URL = new URL('manifest.webmanifest', APP_ROOT).href
@@ -19,6 +19,7 @@ self.addEventListener('install', (event) => {
       new URL('icons/icon-192.png', APP_ROOT).href,
       new URL('icons/icon-512.png', APP_ROOT).href,
       new URL('icons/apple-touch-icon.png', APP_ROOT).href,
+      new URL('icons/LoadingScreen.jpg', APP_ROOT).href,
       ...appAssets,
     ])
     await self.skipWaiting()

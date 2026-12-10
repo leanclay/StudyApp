@@ -148,7 +148,7 @@ export function AccountAccess({ user, onComplete, onAccountDeleted, recoveryMode
 
   return <main className="account-page">
     <section className="account-card">
-      <div className="account-brand"><span className="brand-mark">B</span><strong>Bound</strong></div>
+      <div className="account-brand"><span className="brand-mark"><img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" /></span><strong>Bound</strong></div>
       {recoveryMode ? <>
         <h1>Choose a new password</h1>
         <p>Use at least 8 characters for your new password.</p>
