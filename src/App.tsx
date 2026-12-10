@@ -565,7 +565,6 @@ function App() {
             thoughts={weekThoughts}
             lockedReflectionDays={weekLockedReflectionDays}
             week={week}
-            weeklyUnlocked={weeklyUnlocked}
             partnerName={partnerName}
             onJournal={openJournal}
             onHistory={() => setScreen('history')}
@@ -806,18 +805,12 @@ function Journal(props: {
 }
 
 function Shared(props: {
-  thoughts: Thought[]; lockedReflectionDays: LockedReflectionDay[]; week: ReadingWeek; weeklyUnlocked: boolean; partnerName: string; onJournal: () => void; onHistory: () => void
+  thoughts: Thought[]; lockedReflectionDays: LockedReflectionDay[]; week: ReadingWeek; partnerName: string; onJournal: () => void; onHistory: () => void
 }) {
-  const { thoughts, lockedReflectionDays, week, weeklyUnlocked, partnerName, onJournal, onHistory } = props
+  const { thoughts, lockedReflectionDays, week, partnerName, onJournal, onHistory } = props
   return <div className="page-content subpage">
     <div className="subpage-intro"><span className="eyebrow">SHARED JOURNAL <i>·</i> WEEK {week.number} · {week.year}</span><h2>Shared reflections</h2><p>{week.dates} · Your reflections are always visible to you.</p></div>
-    {weeklyUnlocked ? <aside className="shared-access-note is-unlocked" aria-labelledby="shared-access-title">
-      <span aria-hidden="true">✓</span>
-      <div>
-        <strong id="shared-access-title">All reflections unlocked for you</strong>
-        <p>You confirmed finishing this week’s reading, so all reflections from this week are visible to you.</p>
-      </div>
-    </aside> : <details className="shared-access-note">
+    {lockedReflectionDays.length > 0 && <details className="shared-access-note">
       <summary>
         <span aria-hidden="true">i</span>
         <strong>Why some reflections are locked</strong>
@@ -997,11 +990,12 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, userId, part
     if (personFilter === 'partner') return supabase ? thought.userId !== userId : thought.author !== 'You'
     return true
   })
+  const getThoughtWeekIndex = (thought: Thought) => thought.weekId
+    ? historyWeeks.findIndex((week) => week.id === thought.weekId)
+    : supabase ? -1 : currentWeekIndex
   const thoughtsByWeek = new Map<number, Thought[]>()
   for (const thought of visibleThoughts) {
-    const weekIndex = thought.weekId
-      ? historyWeeks.findIndex((week) => week.id === thought.weekId)
-      : supabase ? -1 : currentWeekIndex
+    const weekIndex = getThoughtWeekIndex(thought)
     if (weekIndex < 0 || weekIndex > currentWeekIndex) continue
     const weekThoughts = thoughtsByWeek.get(weekIndex) ?? []
     weekThoughts.push(thought)
@@ -1032,12 +1026,21 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, userId, part
     {visibleWeeks.length > 0 ? <div className="library-week-list">{visibleWeeks.map(([weekIndex, weekThoughts]) => {
       const week = historyWeeks[weekIndex]
       const dayGroups = new Map<string, { date: string; label: string; thoughts: Thought[] }>()
+      const activityByDay = new Map<string, Thought[]>()
       for (const thought of weekThoughts) {
         const date = getThoughtDate(thought) || getLegacyThoughtDate(thought, week.year)
         const key = date || thought.day
         const dayGroup = dayGroups.get(key) ?? { date, label: thought.day, thoughts: [] }
         dayGroup.thoughts.push(thought)
         dayGroups.set(key, dayGroup)
+      }
+      for (const thought of thoughts) {
+        if (!thought.text.trim() || getThoughtWeekIndex(thought) !== weekIndex) continue
+        const date = getThoughtDate(thought) || getLegacyThoughtDate(thought, week.year)
+        const key = date || thought.day
+        const dayThoughts = activityByDay.get(key) ?? []
+        dayThoughts.push(thought)
+        activityByDay.set(key, dayThoughts)
       }
       const sortedDays = [...dayGroups.values()].sort((left, right) => {
         if (left.date && right.date) return left.date.localeCompare(right.date) * direction
@@ -1055,10 +1058,16 @@ function History({ thoughts, weeks: historyWeeks, currentWeekIndex, userId, part
             const dayLabel = date
               ? new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(new Date(`${date}T12:00:00`))
               : day.label
+            const activityThoughts = activityByDay.get(day.date || day.label) ?? []
+            const hasYou = activityThoughts.some((thought) => supabase ? thought.userId === userId : thought.author === 'You')
+            const hasPartner = activityThoughts.some((thought) => supabase ? thought.userId !== userId : thought.author !== 'You')
             return <details className="shared-day history-library-day" key={day.date || day.label}>
               <summary>
                 <span className="shared-day-name">{dayLabel}</span>
-                <span className="library-day-count">{day.thoughts.length} {day.thoughts.length === 1 ? 'reflection' : 'reflections'}</span>
+                <span className="shared-day-status">
+                  <span className={hasYou ? 'is-active' : ''} aria-label={`You ${hasYou ? 'shared' : 'did not share'}`}><i className="mini-dot you-dot" />You</span>
+                  <span className={hasPartner ? 'is-active' : ''} aria-label={`${partnerName} ${hasPartner ? 'shared' : 'did not share'}`}><i className="mini-dot jordan-dot" />{partnerName}</span>
+                </span>
                 <span className="shared-day-chevron" aria-hidden="true">⌄</span>
               </summary>
               <div className="shared-day-content"><ReflectionList thoughts={day.thoughts} partnerName={partnerName} emptyMessage="" sortOrder={sortOrder} /></div>
